@@ -1,0 +1,144 @@
+/* =========================================================================
+   一起闯关 · 共用样式
+   - 只提供「返回地图 / 进入下一关」按钮和关卡进度提示
+   - 不改动各关卡原有的玩法样式
+   ========================================================================= */
+
+:root {
+  --park-pink-1: #fff6f8;
+  --park-pink-2: #ffeef2;
+  --park-pink-3: #ffdbe5;
+  --park-pink-4: #f7b6cb;
+  --park-pink-5: #e98aa9;
+  --park-ink: #8a5566;
+  --park-ink-soft: #b98a9b;
+  --park-gold: #d9b26a;
+  --park-card: #fffdfd;
+}
+
+/* 关卡左上角：返回派对地图（不遮挡玩法，不拦截大面积点击） */
+.lv-back {
+  position: fixed;
+  left: 12px;
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  z-index: 9999;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(233, 138, 169, 0.28);
+  box-shadow: 0 4px 14px rgba(196, 124, 152, 0.16);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: var(--park-ink);
+  font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  line-height: 1;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lv-back:active {
+  transform: scale(0.96);
+}
+
+/* 关卡序号小圆点 */
+.lv-back .idx {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #f9a9c4, #e98aa9);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* 关卡底部：进入下一关 / 返回地图 */
+.lv-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 18px auto 26px;
+  padding: 0 16px;
+}
+
+.lv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(233, 138, 169, 0.42);
+  background: #ffffff;
+  color: var(--park-ink);
+  font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 14px;
+  letter-spacing: 1px;
+  text-decoration: none;
+  box-shadow: 0 6px 16px rgba(196, 124, 152, 0.14);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lv-btn.solid {
+  border-color: transparent;
+  background: linear-gradient(180deg, #f7a4c0, #e98aa9);
+  color: #ffffff;
+  box-shadow: 0 10px 22px rgba(233, 138, 169, 0.34);
+}
+
+.lv-btn:active {
+  transform: scale(0.97);
+}
+
+/* 保留备份页专用：浮标更小，避免压住画面（首页已不提供入口） */
+.godot-back {
+  position: fixed;
+  left: 10px;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  z-index: 2147483000;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(20, 16, 20, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: rgba(255, 255, 255, 0.82);
+  font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  line-height: 1;
+  text-decoration: none;
+  opacity: 0.7;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.godot-back:active {
+  opacity: 1;
+}
+
+.godot-back .idx {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: rgba(233, 138, 169, 0.9);
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lv-back:active,
+  .lv-btn:active {
+    transform: none;
+  }
+}

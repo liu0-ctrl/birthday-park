@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="theme-color" content="#fff6f9" />
+<title>大摄影师作品 · 生日贺卡</title>
+<style>
+  /* ================= 基础 ================= */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    height: 100dvh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: #4a3a42;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    /* 粉色底：中心略亮、四周略暗 */
+    background:
+      radial-gradient(92% 58% at 50% 44%, #fffdfd 0%, #fff6f9 52%, #fbe9f0 100%);
+  }
+
+  /* 同色系暗花：内联 SVG 平铺，只做质感 */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><g fill='none' stroke='%23e98aa9' stroke-opacity='.07' stroke-width='1.1' stroke-linecap='round'><path d='M8 104c10-22 30-28 42-16 8 8 3 20-7 21-9 1-14-8-8-14 6-6 17-1 18 8'/><path d='M62 6c8 10 24 12 32 3 5-6 1-13-6-12-6 1-7 8-1 10'/><path d='M92 66c-8 8-8 22 1 28 7 5 15-1 12-8-3-6-12-4-12 3'/><path d='M30 40c6-8 18-8 22 0 3 7-3 13-9 10-5-3-3-10 2-9'/></g><g fill='%23e98aa9' fill-opacity='.07'><circle cx='24' cy='72' r='1.5'/><circle cx='78' cy='36' r='1.2'/><circle cx='104' cy='98' r='1.4'/><circle cx='54' cy='112' r='1.1'/></g></svg>");
+    background-size: 120px 120px;
+    background-repeat: repeat;
+  }
+
+  /* ================= 顶部标题 ================= */
+  .head {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    /* 标题整体下移：距页面顶边约一个字 */
+    padding: calc(env(safe-area-inset-top) + 26px) 20px 0;
+  }
+  .head .eyebrow {
+    font-size: 10px;
+    letter-spacing: .44em;
+    text-indent: .44em;
+    text-transform: uppercase;
+    color: #e98aa9;
+  }
+  .head h1 {
+    margin-top: 8px;
+    font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", serif;
+    font-weight: 600;
+    font-size: clamp(22px, 6vw, 28px);
+    letter-spacing: .12em;
+    text-indent: .12em;
+    color: #4a3a42;
+  }
+  .head .sub {
+    margin-top: 6px;
+    font-size: 12px;
+    letter-spacing: .16em;
+    text-indent: .16em;
+    color: #a98a96;
+  }
+
+  /* ================= 横向照片墙 ================= */
+  .stage {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    min-height: 0;
+  }
+
+  .gallery {
+    /* 卡片宽度：74vw，最大 340；3:4 竖版照片，同时保证整张相纸（含倾斜）不超高 */
+    --cardW: min(74vw, 340px, calc((58dvh - 58px) / 1.3333));
+    display: flex;
+    align-items: center;
+    gap: clamp(10px, 3.6vw, 22px);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    /* 首尾也能滑到正中 */
+    padding: 12px calc((100vw - var(--cardW)) / 2);
+    /* 与标题之间留约一个字 */
+    margin-top: clamp(18px, 3.2vh, 28px);
+    /* 高度预留倾斜后的余量，避免相纸底部配文被裁 */
+    height: calc(var(--cardW) * 1.3333 + 58px);
+    max-height: 58dvh;
+  }
+  .gallery::-webkit-scrollbar { display: none; }
+
+  /* 白色相纸 + 轻微倾斜 */
+  .polaroid {
+    flex: 0 0 var(--cardW);
+    scroll-snap-align: center;
+    position: relative;
+    padding: 12px 12px 34px;
+    border-radius: 3px;
+    background: #fffdfd;
+    box-shadow:
+      0 18px 40px -18px rgba(214, 150, 176, .5),
+      inset 0 0 0 1px rgba(255, 255, 255, .92);
+    opacity: .55;
+    filter: grayscale(.28);
+    transform: scale(.92) rotate(var(--tilt, 0deg));
+    transition: transform .26s ease, opacity .26s ease, filter .26s ease;
+    will-change: transform;
+    /* 防止手机双击时被浏览器放大 */
+    touch-action: manipulation;
+  }
+  .polaroid.active {
+    opacity: 1;
+    filter: none;
+    transform: scale(1) rotate(var(--tilt, 0deg));
+  }
+
+  /* 照片统一 3:4 竖版裁切 */
+  .polaroid .pic {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    border-radius: 2px;
+    overflow: hidden;
+    background: #f6e7ee;
+  }
+  .polaroid .pic img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+  }
+
+  /* 相纸底部的手写体配文 */
+  .polaroid .note {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    font-family: "Kaiti SC", "STKaiti", "KaiTi", "Songti SC", serif;
+    font-size: 12.5px;
+    line-height: 20px;
+    letter-spacing: .02em;
+    text-align: center;
+    color: #b98a9b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 首次进场的滑动提示（占位固定高度，淡出后不留跳动） */
+  .hint {
+    text-align: center;
+    height: 22px;
+    padding-top: 6px;
+    font-size: 11.5px;
+    letter-spacing: .2em;
+    text-indent: .2em;
+    color: #a98a96;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .6s ease;
+  }
+  .hint.show { opacity: .9; }
+  .hint.hide { opacity: 0; }
+
+  /* ================= 指示点 ================= */
+  .dots {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    /* 指示点吸附到页面底部安全区上方，避免下方大面积留白 */
+    margin-top: auto;
+    padding: 14px 0 calc(env(safe-area-inset-bottom) + 16px);
+  }
+  .dot {
+    width: 6px;
+    height: 6px;
+    border: none;
+    padding: 0;
+    border-radius: 99px;
+    background: rgba(233, 138, 169, .3);
+    cursor: pointer;
+    transition: width .26s ease, background .26s ease;
+  }
+  .dot.active { width: 20px; background: #ef86a8; }
+
+  /* ================= 单击照片：整屏放大详情层（无白框卡片） ================= */
+  .photo-detail {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 0 calc(env(safe-area-inset-bottom) + 28px);
+    background: #fffafc;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .3s ease, visibility .3s ease;
+  }
+  .photo-detail.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  /* 同一张照片：只放大尺寸，不加边框、不加卡片、不改变裁切方式 */
+  .photo-detail__img {
+    width: 86vw;
+    max-width: 420px;
+    aspect-ratio: 3 / 4;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    border-radius: 0;
+    margin-bottom: 18px;
+    transform: scale(0.92);
+    transition: transform .45s cubic-bezier(.2, .8, .2, 1);
+  }
+  .photo-detail.open .photo-detail__img { transform: scale(1); }
+
+  .photo-detail__close {
+    position: absolute;
+    top: calc(env(safe-area-inset-top) + 14px);
+    right: 16px;
+    z-index: 2;
+    width: 34px;
+    height: 34px;
+    border: 1px solid rgba(185, 138, 155, .3);
+    border-radius: 50%;
+    background: rgba(255, 250, 252, .9);
+    color: #b98a9b;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .photo-detail__text {
+    width: 86vw;
+    max-width: 420px;
+    font-size: 14px;
+    line-height: 1.9;
+    text-align: center;
+    color: #b98a9b;
+    margin-bottom: 22px;
+  }
+  .photo-detail__btn {
+    width: 86vw;
+    max-width: 420px;
+    height: 48px;
+    border: none;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f7a8c2, #ef86a8);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 15px;
+    letter-spacing: .08em;
+    cursor: pointer;
+    transition: transform .18s ease;
+  }
+  .photo-detail__btn:active { transform: scale(.98); }
+
+
+  /* ================= 音乐按钮 ================= */
+  .music-btn {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 16px);
+    right: 16px;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    z-index: 6;
+    color: #e98aa9;
+    background: rgba(255, 253, 253, .78);
+    box-shadow: 0 8px 20px -12px rgba(214, 150, 176, .8), inset 0 0 0 1px rgba(255, 255, 255, .92);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  .music-btn svg { width: 20px; height: 20px; }
+  .music-btn .ico-off { display: none; }
+  .music-btn:not(.playing) .ico-on { display: none; }
+  .music-btn:not(.playing) .ico-off { display: block; }
+
+  /* ================= 手机适配 ================= */
+  @media (max-width: 560px) {
+    .head .sub { display: none; }
+
+    /* 相纸倾斜减半，避免边缘被裁 */
+    .polaroid {
+      transform: scale(.92) rotate(calc(var(--tilt, 0deg) * .66));
+    }
+    .polaroid.active {
+      transform: scale(1) rotate(calc(var(--tilt, 0deg) * .66));
+    }
+
+    /* 详情层图片略收，保证小屏一屏放下 */
+    .photo-detail__img {
+      width: 82vw;
+      max-height: 62dvh;
+    }
+  }
+
+  /* 矮屏：整体压缩，保证单屏 */
+  @media (max-height: 690px) {
+    .head { padding-top: calc(env(safe-area-inset-top) + 18px); }
+    .head .eyebrow { font-size: 9px; }
+    .head h1 { font-size: 20px; margin-top: 4px; }
+    .head .sub { display: none; }
+
+    .gallery {
+      --cardW: min(74vw, 340px, calc((62dvh - 58px) / 1.3333));
+      max-height: 64dvh;
+      padding-block: 8px;
+    }
+    .hint { display: none; }
+
+    /* 矮屏：详情层压缩 */
+    .photo-detail { padding: 16px 0 calc(env(safe-area-inset-bottom) + 16px); }
+    .photo-detail__img {
+      width: auto;
+      height: 52dvh;
+      margin-bottom: 12px;
+    }
+    .photo-detail__text { font-size: 12.5px; line-height: 1.7; margin-bottom: 14px; }
+    .photo-detail__btn { height: 44px; font-size: 14px; }
+  }
+
+  /* 减少动态偏好：关闭倾斜与缩放过渡，直接切换 */
+  @media (prefers-reduced-motion: reduce) {
+    .polaroid,
+    .photo-detail,
+    .photo-detail__img,
+    .dot,
+    .hint {
+      transition: none !important;
+    }
+    .polaroid,
+    .polaroid.active {
+      transform: none !important;
+      filter: none !important;
+    }
+  }
+</style>
+<link rel="stylesheet" href="assets/css/party.css">
+<link rel="stylesheet" href="assets/css/park-shell.css">
+</head>
+<body>
+  <!-- ===== 顶部标题 ===== -->
+  <header class="head">
+    <p class="eyebrow">Happy Birthday Card</p>
+    <h1>我眼中的好朋友</h1>
+    <p class="sub">左右滑动，看看我们的这一年</p>
+  </header>
+
+  <!-- ===== 横向照片墙（首屏只有这一页） ===== -->
+  <div class="stage">
+    <section class="gallery" id="deck" aria-label="照片墙，左右滑动切换，单击看大图"></section>
+    <p class="hint" id="hint">← 左右滑动 →</p>
+    <div class="dots" id="dots"></div>
+  </div>
+
+  <!-- ===== 单击照片：整屏放大详情层（默认隐藏） ===== -->
+  <div class="photo-detail" id="viewer" role="dialog" aria-modal="true" aria-label="照片详情" aria-hidden="true">
+    <button class="photo-detail__close" id="viewerClose" type="button" aria-label="关闭">×</button>
+    <img class="photo-detail__img" id="viewerImg" alt="">
+    <p class="photo-detail__text" id="viewerText"></p>
+    <button class="photo-detail__btn" type="button" onclick="location.href='问题.html'">下一关 →</button>
+  </div>
+
+  <!-- 音乐按钮 -->
+  <button class="music-btn" id="musicBtn" aria-label="背景音乐开关" aria-pressed="false">
+    <svg class="ico-on" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M9.5 17.4V6.5l8.6-1.7v10.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="7" cy="17.6" r="2.5" fill="currentColor"/>
+      <circle cx="15.6" cy="15.4" r="2.5" fill="currentColor"/>
+    </svg>
+    <svg class="ico-off" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M9.5 17.4V6.5l8.6-1.7v10.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
+      <circle cx="7" cy="17.6" r="2.5" fill="currentColor" opacity=".55"/>
+      <circle cx="15.6" cy="15.4" r="2.5" fill="currentColor" opacity=".55"/>
+      <path d="M4 3.5l16 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+  </button>
+
+  <!-- 背景音乐：5 个页面共用同一首，跳页后接着往下放 -->
+  <audio id="bgm" src="assets/audio/record.mp3" loop preload="auto"></audio>
+  <script src="assets/js/bgm.js"></script>
+
+<script>
+/* =========================================================
+   1. 照片列表 —— 只改这里
+   ---------------------------------------------------------
+   · src：照片路径，照片放在「滚动相片图片」文件夹里
+   · note：这张照片的配文（相纸底部 + 下方信息块）
+   ========================================================= */
+const photos = [
+  { src: '滚动相片图片/春.png', note: '认识你，是我这一年最好的运气。' },
+  { src: '滚动相片图片/夏.png', note: '图书馆最勤劳的人' },
+  { src: '滚动相片图片/秋.png', note: '专心练字' },
+  { src: '滚动相片图片/冬.png', note: '文艺版' },
+  { src: '滚动相片图片/屏幕截图%202026-12-08%20154754.png', note: '那天笑得最大声的人，好像是你。' },
+  { src: '滚动相片图片/屏幕截图%202026-12-08%20171117.png', note: '专业摄影师照的照片' }
+];
+
+/* 占位图：照片路径写错时兜底，用 SVG 现场生成，不联网 */
+function placeholder(i, caption) {
+  const hue = 344 - (i % 8) * 13;
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1125">' +
+      '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+        '<stop offset="0" stop-color="hsl(' + hue + ',74%,95%)"/>' +
+        '<stop offset="1" stop-color="hsl(' + (hue - 16) + ',62%,87%)"/>' +
+      '</linearGradient></defs>' +
+      '<rect width="900" height="1125" fill="url(#g)"/>' +
+      '<circle cx="450" cy="470" r="150" fill="rgba(255, 255, 255,.45)"/>' +
+      '<text x="450" y="518" font-size="104" text-anchor="middle" fill="rgba(186,108,134,.6)" font-family="Helvetica,Arial,sans-serif" font-weight="600">' + (i + 1) + '</text>' +
+      '<text x="450" y="880" font-size="40" letter-spacing="6" text-anchor="middle" fill="rgba(176,108,130,.62)" font-family="PingFang SC,Microsoft YaHei,sans-serif">' + caption + '</text>' +
+    '</svg>';
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+/* =========================================================
+   2. 生成相纸
+   ========================================================= */
+const deck = document.getElementById('deck');
+
+photos.forEach((item, i) => {
+  const card = document.createElement('article');
+  card.className = 'polaroid';
+  card.style.setProperty('--tilt', (i % 2 === 0 ? -3 : 3) + 'deg');
+
+  card.innerHTML =
+    '<div class="pic"><img alt="合照 ' + (i + 1) + '"></div>' +
+    '<p class="note"></p>';
+
+  const img = card.querySelector('img');
+  const note = card.querySelector('.note');
+  note.textContent = item.note;
+
+  img.src = item.src;
+  // 照片路径出错时显示占位图，方便看出是哪一张漏了
+  img.onerror = () => {
+    img.onerror = null;
+    img.src = placeholder(i, '合照 ' + (i + 1));
+  };
+
+  deck.appendChild(card);
+});
+
+/* =========================================================
+   3. 横向滑动：高亮当前相纸 + 圆点
+   ========================================================= */
+const cards = [...deck.querySelectorAll('.polaroid')];
+const dotsBox = document.getElementById('dots');
+
+cards.forEach((_, i) => {
+  const b = document.createElement('button');
+  b.className = 'dot';
+  b.setAttribute('aria-label', '第 ' + (i + 1) + ' 张');
+  b.addEventListener('click', () => cards[i].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }));
+  dotsBox.appendChild(b);
+});
+const dots = [...dotsBox.children];
+
+/* 找出离视口中心最近的那张 */
+function syncActive() {
+  const mid = deck.scrollLeft + deck.clientWidth / 2;
+  let best = 0;
+  let bestDist = Infinity;
+  cards.forEach((c, i) => {
+    const center = c.offsetLeft + c.offsetWidth / 2;
+    const d = Math.abs(center - mid);
+    if (d < bestDist) { bestDist = d; best = i; }
+  });
+  cards.forEach((c, i) => c.classList.toggle('active', i === best));
+  dots.forEach((d, i) => d.classList.toggle('active', i === best));
+}
+
+deck.addEventListener('scroll', () => requestAnimationFrame(syncActive), { passive: true });
+window.addEventListener('resize', syncActive);
+syncActive();
+
+/* =========================================================
+   4. 单击照片 → 整屏放大（同一张图，不套卡片）
+   ========================================================= */
+const viewer = document.getElementById('viewer');
+const viewerImg = document.getElementById('viewerImg');
+const viewerText = document.getElementById('viewerText');
+const viewerClose = document.getElementById('viewerClose');
+
+function openViewer(i) {
+  const item = photos[i];
+
+  viewerImg.src = item.src;
+  viewerImg.alt = '照片 ' + (i + 1);
+  viewerImg.onerror = () => {
+    viewerImg.onerror = null;
+    viewerImg.src = placeholder(i, '照片 ' + (i + 1));
+  };
+  /* 配文只出现一次，避免与标题重复 */
+  viewerText.textContent = item.note;
+
+  viewer.classList.add('open');
+  viewer.setAttribute('aria-hidden', 'false');
+}
+
+function closeViewer() {
+  viewer.classList.remove('open');
+  viewer.setAttribute('aria-hidden', 'true');
+}
+
+/* 单击照片即放大（记录按下位置，滑动浏览时不误触） */
+let downX = 0;
+let downY = 0;
+deck.addEventListener('pointerdown', e => {
+  downX = e.clientX;
+  downY = e.clientY;
+});
+deck.addEventListener('click', e => {
+  const card = e.target.closest('.polaroid');
+  if (!card) return;
+  /* 滑动超过 10px 视为浏览，不打开详情 */
+  if (Math.abs(e.clientX - downX) > 10 || Math.abs(e.clientY - downY) > 10) return;
+  openViewer(cards.indexOf(card));
+});
+
+/* 点空白背景或右上角 × 关闭（点图片/文字/按钮不关闭） */
+viewer.addEventListener('click', e => {
+  if (e.target === viewer) closeViewer();
+});
+viewerClose.addEventListener('click', closeViewer);
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeViewer();
+});
+
+/* =========================================================
+   5. 首次进入的滑动提示（只出现一次，2.5 秒后淡出）
+   ========================================================= */
+const hint = document.getElementById('hint');
+const HINT_KEY = 'bd_swipe_hint_shown';
+
+if (!sessionStorage.getItem(HINT_KEY)) {
+  hint.classList.add('show');
+  setTimeout(() => {
+    hint.classList.add('hide');
+    sessionStorage.setItem(HINT_KEY, '1');
+  }, 2500);
+}
+
+/* =========================================================
+   5. 音乐
+   ========================================================= */
+/* 背景音乐：跨页续播逻辑统一在 assets/js/bgm.js */
+</script>
+</body>
+</html>

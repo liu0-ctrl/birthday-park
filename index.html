@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2b1420" />
+  <title>遇见 · 私人唱片</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- 底层：照片墙（12–16 张，不规则倾斜、重叠排布） -->
+  <div class="photo-wall" id="photoWall" aria-hidden="true">
+    <div class="photo-inner">
+      <div class="photo" style="--img:url('原图/屏幕截图 2026-12-08 154735.png');--x:-6;--y:-14;--w:22;--r:-7;--z:2;--mx:-4;--my:-6;--mw:34"></div>
+      <div class="photo" style="--img:url('原图/屏幕截图 2026-12-08 154744.png');--x:12;--y:2;--w:20;--r:5;--z:3;--mx:24;--my:-6;--mw:34"></div>
+      <div class="photo" style="--img:url('原图/屏幕截图 2026-12-08 154754.png');--x:29;--y:-12;--w:21;--r:-4;--z:2;--mx:52;--my:-6;--mw:34"></div>
+      <div class="photo" style="--img:url('原图/屏幕截图 2026-12-08 154811.png');--x:46;--y:4;--w:22;--r:7;--z:3;--mx:80;--my:-6;--mw:34"></div>
+      <div class="photo" style="--img:url('原图/屏幕截图 2026-12-08 154818.png');--x:64;--y:-16;--w:20;--r:-5;--z:2;--mx:-4;--my:19;--mw:34"></div>
+      <div class="photo" style="--img:url('原图/屏幕截图 2026-12-08 154847.png');--x:82;--y:0;--w:24;--r:4;--z:3;--mx:24;--my:19;--mw:34"></div>
+      <div class="photo" style="--img:url('原图/屏幕截图 2026-12-08 154852.png');--x:-4;--y:30;--w:21;--r:6;--z:2;--mx:52;--my:19;--mw:34"></div>
+      <div class="photo" style="--img:url('原图/屏幕截图 2026-12-08 154902.png');--x:14;--y:40;--w:22;--r:-5;--z:3;--mx:80;--my:19;--mw:34"></div>
+      <div class="photo" style="--img:url('原图/屏幕截图 2026-12-08 154919.png');--x:32;--y:28;--w:20;--r:3;--z:2;--mx:-4;--my:44;--mw:34"></div>
+      <div class="photo" style="--img:url('原图/屏幕截图 2026-12-08 154928.png');--x:49;--y:42;--w:22;--r:-6;--z:3;--mx:24;--my:44;--mw:34"></div>
+      <div class="photo" style="--img:url('原图/屏幕截图 2026-12-08 154935.png');--x:67;--y:30;--w:21;--r:5;--z:2;--mx:52;--my:44;--mw:34"></div>
+      <div class="photo" style="--img:url('原图/屏幕截图 2026-12-08 163111.png');--x:85;--y:44;--w:21;--r:-4;--z:3;--mx:80;--my:44;--mw:34"></div>
+      <div class="photo" style="--img:url('原图/屏幕截图 2026-12-08 164248.png');--x:0;--y:66;--w:23;--r:-5;--z:2;--mx:-4;--my:69;--mw:34"></div>
+      <div class="photo" style="--img:url('原图/屏幕截图 2026-12-08 171117.png');--x:20;--y:74;--w:22;--r:6;--z:3;--mx:24;--my:69;--mw:34"></div>
+      <div class="photo" style="--img:url('原图/屏幕截图 2026-12-08 154735 - 副本.png');--x:40;--y:64;--w:22;--r:-3;--z:2;--mx:52;--my:69;--mw:34"></div>
+      <div class="photo" style="--img:url('原图/屏幕截图 2026-12-08 154744 - 副本.png');--x:59;--y:76;--w:23;--r:4;--z:3;--mx:80;--my:69;--mw:34"></div>
+    </div>
+  </div>
+
+  <!-- 压暗层：让照片退为背景肌理 -->
+  <div class="scrim" aria-hidden="true"></div>
+  <div class="veil" aria-hidden="true"></div>
+
+  <main class="stage">
+    <div class="stage-group">
+    <!-- 唱片：整体上下居中，成为画面主视觉 -->
+    <div class="vinyl-block">
+    <div class="vinyl" aria-hidden="true">
+      <div class="disc" id="disc">
+        <div class="label">
+          <span class="label-meta">SIDE A · TRACK 01</span>
+          <span class="label-name">遇见</span>
+          <span class="hole"></span>
+        </div>
+      </div>
+      <!-- 唱针：静止时悬在唱片外侧 -->
+      <div class="tonearm" id="tonearm">
+        <span class="arm-pivot"></span>
+        <span class="arm-rod"></span>
+        <span class="arm-head"></span>
+      </div>
+    </div>
+    </div>
+
+    <!-- 文字区 -->
+    <div class="text-block">
+    <div class="text">
+      <p class="eyebrow">A SONG ON REPEAT</p>
+      <div class="title-row">
+        <h1 class="title">遇见</h1>
+        <!-- 按钮：唱片正下方居中，与标题同一水平线 -->
+        <button class="needle-btn" id="needleBtn" type="button" aria-pressed="false">
+          <svg class="needle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="18" cy="5" r="2.2"></circle>
+            <path d="M16.6 6.6 9.2 16.8"></path>
+            <path d="M9.6 17.6 6.4 20.4"></path>
+            <path d="M8.1 15.4 11.2 18.4"></path>
+          </svg>
+          <span id="btnLabel">放下唱针</span>
+        </button>
+      </div>
+      <p class="subtitle">
+        <span>孙燕姿 · 2003 · 等待20秒</span>
+        <span>感谢遇见，我的好朋友</span>
+      </p>
+    </div>
+    </div>
+    </div>
+  </main>
+
+  <footer class="note">生日快乐 · 送给署名，万事顺遂</footer>
+
+  <!-- 跳转前的淡出层 -->
+  <div class="page-fade" id="pageFade" aria-hidden="true"></div>
+
+  <audio id="audio" src="assets/audio/record.mp3" loop preload="auto"></audio>
+
+  <script src="main.js"></script>
+</body>
+</html>

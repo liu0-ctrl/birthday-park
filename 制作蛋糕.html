@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover" />
+<meta name="theme-color" content="#ffeef2" />
+<title>拼一个蛋糕 · 生日惊喜</title>
+<style>
+  /* ================= 基础 ================= */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: #8d5b69;
+    overflow: hidden;
+    text-align: center;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    /* 暖浅粉底，和其他页面保持一致 */
+    background:
+      radial-gradient(88% 58% at 50% 0%, #fffdfb 0%, #fff5f3 36%, #ffe9ef 70%, #fbdfe7 100%);
+  }
+
+  /* 背景柔光 */
+  body::before,
+  body::after {
+    content: "";
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(58px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::before { width: 60vw; height: 60vw; left: -20vw; top: -12vw; background: rgba(255, 208, 224, .8); }
+  body::after  { width: 54vw; height: 54vw; right: -18vw; bottom: -12vw; background: rgba(255, 228, 205, .78); }
+
+  /* ================= 顶部标题 ================= */
+  .head {
+    position: relative;
+    z-index: 2;
+    /* 下移到上方空间的中部，文字块与蛋糕之间只留一个字左右的空隙 */
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: clamp(44px, 8vh, 84px) 6vw 30px;
+  }
+  .head .eyebrow {
+    font-size: 11px;
+    letter-spacing: .34em;
+    text-indent: .34em;
+    text-transform: uppercase;
+    color: #e3a7b9;
+  }
+  .head h1 {
+    margin-top: 8px;
+    font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", serif;
+    font-weight: 600;
+    font-size: clamp(30px, 8.6vw, 42px);
+    line-height: 1.55;
+    letter-spacing: .1em;
+    text-indent: .1em;
+    color: #a9556e;
+  }
+  .head .sub {
+    margin-top: 8px;
+    font-size: clamp(15px, 4.2vw, 18px);
+    line-height: 1.65;
+    letter-spacing: .07em;
+    text-indent: .07em;
+    color: #c99aa9;
+    transition: color .3s ease;
+  }
+  .head .sub.done { color: #e0708f; }
+
+  /* ================= 拼图底板 ================= */
+  .stage {
+    position: relative;
+    z-index: 1;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 0 0 10px;
+  }
+
+  .board {
+    position: relative;
+    width: 260px;          /* 实际尺寸由 JS 按屏幕自适应 */
+    height: 238px;
+    border-radius: 24px;
+    border: 2px dashed rgba(240, 160, 185, .55);
+    background: rgba(255, 255, 255, .45);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, .7),
+      0 18px 40px -30px rgba(190, 104, 130, .9);
+    overflow: hidden;
+    transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+  }
+  /* 拖到上方时的高亮提示 */
+  .board.hover {
+    border-color: #f4789a;
+    background: rgba(255, 255, 255, .82);
+    box-shadow: 0 0 0 5px rgba(244, 120, 154, .12), 0 18px 40px -28px rgba(190, 104, 130, .9);
+  }
+
+  /* 底板上淡淡的蛋糕轮廓，提示拼好的样子 */
+  .board .ghost {
+    position: absolute;
+    inset: 0;
+    opacity: .14;
+    transition: opacity .5s ease;
+  }
+  .board.complete .ghost { opacity: .04; }
+  .board .ghost svg { width: 100%; height: 100%; display: block; }
+
+  /* ================= 碎片 ================= */
+  /* 每块碎片 = 一个裁剪窗口（.piece）+ 里面被放大的整张蛋糕图（.crop）
+     这样同一张图能切出任意形状的一块，拼回去时严丝合缝 */
+  .piece {
+    position: relative;
+    overflow: hidden;
+  }
+  .crop {
+    position: absolute;
+    background-repeat: no-repeat;
+    background-size: 100% 100%;   /* 整张图铺满裁剪窗口的放大版 */
+  }
+
+  /* 拼进底板后的碎片 */
+  .board-piece {
+    position: absolute;
+    animation: land .42s cubic-bezier(.2, 1.4, .4, 1) both;
+  }
+  @keyframes land {
+    0%   { transform: scale(1.1); opacity: .45; }
+    60%  { transform: scale(.99); opacity: 1; }
+    100% { transform: scale(1);   opacity: 1; }
+  }
+
+  /* 跟手拖动的影子：直接按“拼好后的真实大小”显示，方便对准 */
+  .dragging {
+    position: fixed;
+    z-index: 50;
+    pointer-events: none;
+    filter: drop-shadow(0 14px 18px rgba(180, 100, 130, .35));
+  }
+
+  /* ================= 碎片托盘 ================= */
+  .tray {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    gap: 8px;
+    width: min(92vw, 420px);
+    margin: 0 auto;
+    padding: 8px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, .62);
+    box-shadow:
+      0 14px 30px -22px rgba(190, 104, 130, .95),
+      inset 0 0 0 1px rgba(255, 255, 255, .92);
+  }
+  /* 4 个碎片格子等宽排列 */
+  .slot {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 62px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 6px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, .55);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .9);
+    transition: opacity .25s ease, background .25s ease, box-shadow .25s ease;
+  }
+  .slot .piece {
+    width: 100%;
+    cursor: grab;
+    touch-action: none;
+  }
+  .slot.picked { opacity: .3; }               /* 正在拖走的那块 */
+  .slot.done {
+    background: rgba(255, 236, 242, .92);
+    box-shadow: inset 0 0 0 1px rgba(244, 160, 185, .55);
+  }
+  .slot.done .piece { display: none; }
+  .slot.done::after {
+    content: "✓";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    color: #f2909f;
+  }
+
+  /* ================= 底部按钮 ================= */
+  .actions {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    gap: 12px;
+    width: min(88vw, 372px);
+    margin: 12px auto 0;
+    padding-bottom: calc(env(safe-area-inset-bottom) + 20px);
+  }
+  .btn {
+    flex: 1;
+    height: 50px;
+    border: none;
+    border-radius: 26px;
+    font-family: inherit;
+    font-size: 14.5px;
+    letter-spacing: .1em;
+    text-indent: .1em;
+    cursor: pointer;
+    transition: transform .18s ease, background .2s ease;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn.ghost {
+    color: #c4577a;
+    background: rgba(255, 255, 255, .82);
+    box-shadow: 0 10px 24px -14px rgba(190, 104, 130, .9), inset 0 0 0 1px rgba(255, 255, 255, .95);
+  }
+  .btn.solid {
+    color: #ffffff;
+    background: linear-gradient(135deg, #ffa8c0 0%, #f4789a 60%, #ea6389 100%);
+    box-shadow: 0 16px 28px -16px rgba(226, 100, 137, .95), inset 0 1px 0 rgba(255, 255, 255, .5);
+  }
+  /* 拼好后出现的主按钮，带一个小弹出动画 */
+  .btn.pop { animation: popIn .55s cubic-bezier(.16, 1, .3, 1) both; }
+  @keyframes popIn {
+    0%   { opacity: 0; transform: translateY(14px) scale(.92); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* ================= 礼花画布 ================= */
+  #fx {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 6;
+    pointer-events: none;
+  }
+
+  /* ================= 音乐按钮 ================= */
+  .music-btn {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 16px);
+    right: 16px;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    z-index: 30;
+    color: #d2648a;
+    background: rgba(255, 255, 255, .74);
+    box-shadow: 0 8px 20px -12px rgba(196, 104, 133, .85), inset 0 0 0 1px rgba(255, 255, 255, .92);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  .music-btn svg { width: 20px; height: 20px; }
+  .music-btn .ico-off { display: none; }
+  .music-btn:not(.playing) .ico-on { display: none; }
+  .music-btn:not(.playing) .ico-off { display: block; }
+
+  /* ================= 小屏适配 ================= */
+  @media (max-height: 690px) {
+    .head { padding: clamp(32px, 7vh, 48px) 6vw 26px; }
+    .stage { padding: 0 0 8px; }
+    .tray { padding: 6px; gap: 6px; }
+    .slot { height: 54px; padding: 6px 4px; }
+    .actions { margin-top: 8px; padding-bottom: calc(env(safe-area-inset-bottom) + 12px); }
+    .btn { height: 46px; }
+  }
+</style>
+<link rel="stylesheet" href="assets/css/party.css">
+<link rel="stylesheet" href="assets/css/park-shell.css">
+</head>
+<body>
+  <!-- ===== 公共外壳：本流程只正向推进，不提供返回 ===== -->
+  <header class="head">
+    <p class="eyebrow">Make a Cake</p>
+    <h1>先把蛋糕拼好</h1>
+    <p class="sub" id="hint">拖动下面的碎片，放进虚线框里（0/4）</p>
+  </header>
+
+  <!-- 拼图底板：碎片拼进这里 -->
+  <main class="stage">
+    <div class="board" id="board">
+      <!-- 淡淡的蛋糕轮廓（由 JS 塞进去，和碎片用同一张图） -->
+      <div class="ghost" id="ghost"></div>
+    </div>
+  </main>
+
+  <!-- 碎片托盘（由 JS 生成 4 块，顺序随机） -->
+  <div class="tray" id="tray"></div>
+
+  <!-- 底部按钮 -->
+  <footer class="actions">
+    <button class="btn ghost" id="backBtn">返回主页</button>
+    <button class="btn solid" id="nextBtn" hidden>下一关 · 转个好运 →</button>
+  </footer>
+
+  <!-- 礼花画布 -->
+  <canvas id="fx"></canvas>
+
+  <!-- 音乐按钮 -->
+  <button class="music-btn" id="musicBtn" aria-label="背景音乐开关" aria-pressed="false">
+    <svg class="ico-on" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M9.5 17.4V6.5l8.6-1.7v10.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="7" cy="17.6" r="2.5" fill="currentColor"/>
+      <circle cx="15.6" cy="15.4" r="2.5" fill="currentColor"/>
+    </svg>
+    <svg class="ico-off" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M9.5 17.4V6.5l8.6-1.7v10.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
+      <circle cx="7" cy="17.6" r="2.5" fill="currentColor" opacity=".55"/>
+      <circle cx="15.6" cy="15.4" r="2.5" fill="currentColor" opacity=".55"/>
+      <path d="M4 3.5l16 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+  </button>
+
+  <!-- 背景音乐：5 个页面共用同一首，跳页后接着往下放 -->
+  <audio id="bgm" src="assets/audio/record.mp3" loop preload="auto"></audio>
+  <script src="assets/js/bgm.js"></script>
+
+<script>
+/* =========================================================
+   1. 蛋糕图案（整块蛋糕的 SVG）
+   ---------------------------------------------------------
+   所有碎片都从这张图里裁出来，想换蛋糕只改这个字符串。
+   画布坐标固定为 240 × 220。
+   ========================================================= */
+const CAKE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 220">
+  <ellipse cx="120" cy="203" rx="96" ry="11" fill="#f0c9d6" opacity=".55"/>
+  <ellipse cx="120" cy="192" rx="96" ry="14" fill="#ffe3ec"/>
+  <ellipse cx="120" cy="189" rx="88" ry="11" fill="#fff6f8"/>
+  <rect x="26" y="140" width="188" height="50" rx="12" fill="#f79bb7"/>
+  <rect x="26" y="140" width="188" height="14" rx="7" fill="#fff2f6"/>
+  <g fill="#fff2f6">
+    <circle cx="42" cy="154" r="7"/><circle cx="62" cy="156" r="6"/>
+    <circle cx="86" cy="154" r="7"/><circle cx="110" cy="157" r="6"/>
+    <circle cx="134" cy="154" r="7"/><circle cx="158" cy="157" r="6"/>
+    <circle cx="182" cy="154" r="7"/><circle cx="200" cy="156" r="6"/>
+  </g>
+  <rect x="48" y="100" width="144" height="42" rx="11" fill="#ffc0d5"/>
+  <rect x="48" y="100" width="144" height="12" rx="6" fill="#fffafb"/>
+  <g fill="#fffafb">
+    <circle cx="62" cy="112" r="6"/><circle cx="82" cy="114" r="5"/>
+    <circle cx="104" cy="112" r="6"/><circle cx="126" cy="114" r="5"/>
+    <circle cx="148" cy="112" r="6"/><circle cx="170" cy="114" r="5"/>
+  </g>
+  <rect x="70" y="62" width="100" height="40" rx="10" fill="#ffd3e0"/>
+  <rect x="70" y="62" width="100" height="11" rx="5.5" fill="#ffffff"/>
+  <g fill="#ffffff">
+    <circle cx="84" cy="73" r="5"/><circle cx="102" cy="75" r="4.5"/>
+    <circle cx="120" cy="73" r="5"/><circle cx="138" cy="75" r="4.5"/>
+    <circle cx="156" cy="73" r="5"/>
+  </g>
+  <g fill="#f2726f">
+    <circle cx="88" cy="90" r="5"/><circle cx="120" cy="92" r="5"/><circle cx="152" cy="90" r="5"/>
+  </g>
+  <g stroke-width="3" stroke-linecap="round">
+    <path d="M44 170 l8 -5" stroke="#ffc46b"/>
+    <path d="M72 176 l8 5" stroke="#8fd6c4"/>
+    <path d="M110 168 l8 -5" stroke="#ffc46b"/>
+    <path d="M150 176 l8 5" stroke="#a9c6f5"/>
+    <path d="M186 168 l8 -5" stroke="#8fd6c4"/>
+    <path d="M64 128 l8 -4" stroke="#ffc46b"/>
+    <path d="M100 134 l8 4" stroke="#a9c6f5"/>
+    <path d="M144 128 l8 -4" stroke="#8fd6c4"/>
+    <path d="M176 134 l8 4" stroke="#ffc46b"/>
+  </g>
+  <!-- 三根蜡烛（属于「蜡烛 / 顶部装饰」那块碎片） -->
+  <g>
+    <rect x="93" y="40" width="7" height="23" rx="3.5" fill="#fff8fa" stroke="#f3c6d6" stroke-width="1"/>
+    <rect x="117" y="40" width="7" height="23" rx="3.5" fill="#fff8fa" stroke="#f3c6d6" stroke-width="1"/>
+    <rect x="141" y="40" width="7" height="23" rx="3.5" fill="#fff8fa" stroke="#f3c6d6" stroke-width="1"/>
+    <path d="M96.5 24c3.4 4.2 4.4 6.6 4.4 8.6a4.4 4.4 0 0 1-8.8 0c0-2 1-4.4 4.4-8.6z" fill="#ffc46b"/>
+    <path d="M96.5 30c1.6 2 2.1 3.3 2.1 4.4a2.1 2.1 0 0 1-4.2 0c0-1.1.5-2.4 2.1-4.4z" fill="#fff3c4"/>
+    <path d="M120.5 24c3.4 4.2 4.4 6.6 4.4 8.6a4.4 4.4 0 0 1-8.8 0c0-2 1-4.4 4.4-8.6z" fill="#ffc46b"/>
+    <path d="M120.5 30c1.6 2 2.1 3.3 2.1 4.4a2.1 2.1 0 0 1-4.2 0c0-1.1.5-2.4 2.1-4.4z" fill="#fff3c4"/>
+    <path d="M144.5 24c3.4 4.2 4.4 6.6 4.4 8.6a4.4 4.4 0 0 1-8.8 0c0-2 1-4.4 4.4-8.6z" fill="#ffc46b"/>
+    <path d="M144.5 30c1.6 2 2.1 3.3 2.1 4.4a2.1 2.1 0 0 1-4.2 0c0-1.1.5-2.4 2.1-4.4z" fill="#fff3c4"/>
+  </g>
+</svg>`;
+
+/* 把 SVG 转成可以直接当背景图用的 data URI */
+const CAKE_URL = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(CAKE_SVG)}")`;
+
+/* =========================================================
+   2. 4 块碎片的裁剪区域（坐标基于 240 × 220 的画布）
+   ---------------------------------------------------------
+   x / y = 这块碎片在整张图里的左上角
+   w / h = 这块碎片的大小
+   想调整某块碎片露出来的部分，改这里的数字即可。
+   ========================================================= */
+const PIECES = [
+  { name: '蜡烛与顶部装饰', x: 80,  y: 12,  w: 80,  h: 50 },   // 三根蜡烛 + 火焰
+  { name: '顶层蛋糕',       x: 0,   y: 62,  w: 240, h: 40 },   // 最上面那层
+  { name: '中层蛋糕',       x: 0,   y: 100, w: 240, h: 44 },   // 中间那层
+  { name: '底层蛋糕',       x: 0,   y: 138, w: 240, h: 78 }    // 最下面那层 + 盘子
+];
+
+const VIEW_W = 240;      // SVG 画布宽
+const VIEW_H = 220;      // SVG 画布高
+const TOTAL = PIECES.length;
+
+/* =========================================================
+   3. 元素 / 状态
+   ========================================================= */
+const board = document.getElementById('board');
+const tray = document.getElementById('tray');
+const hint = document.getElementById('hint');
+const nextBtn = document.getElementById('nextBtn');
+
+const pieces = [];       // pieces[i] = { slot, placed }
+let placedCount = 0;     // 已经拼好的块数
+let drag = null;         // 当前拖动状态
+
+/* 底板上先垫一层淡淡的蛋糕轮廓 */
+document.getElementById('ghost').innerHTML = CAKE_SVG;
+
+/* =========================================================
+   4. 用「裁剪窗口 + 放大的整图」做出一块碎片
+   ========================================================= */
+function pieceNode(i) {
+  const rect = PIECES[i];
+
+  const frame = document.createElement('div');
+  frame.className = 'piece';
+
+  const crop = document.createElement('div');
+  crop.className = 'crop';
+  /* 放大倍率 = 整张图 / 这块碎片 */
+  crop.style.width = (VIEW_W / rect.w * 100) + '%';
+  crop.style.height = (VIEW_H / rect.h * 100) + '%';
+  /* 往左上挪，把这块区域对齐到窗口里 */
+  crop.style.left = (-rect.x / rect.w * 100) + '%';
+  crop.style.top = (-rect.y / rect.h * 100) + '%';
+  crop.style.backgroundImage = CAKE_URL;
+
+  frame.appendChild(crop);
+  return frame;
+}
+
+/* =========================================================
+   5. 生成 4 块碎片（顺序打乱，等宽排在底板下方）
+   ========================================================= */
+function buildTray() {
+  const order = PIECES.map((_, i) => i);
+
+  /* 打乱顺序 */
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = (Math.random() * (i + 1)) | 0;
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+
+  order.forEach(i => {
+    const rect = PIECES[i];
+
+    const slot = document.createElement('div');
+    slot.className = 'slot';
+    slot.setAttribute('aria-label', rect.name);
+
+    const frame = pieceNode(i);
+    /* 托盘里按原比例缩小显示，不拉伸变形 */
+    frame.style.aspectRatio = rect.w + ' / ' + rect.h;
+
+    slot.appendChild(frame);
+    slot.addEventListener('pointerdown', e => startDrag(e, i));
+    tray.appendChild(slot);
+
+    pieces[i] = { slot, placed: false };
+  });
+}
+
+buildTray();
+
+/* =========================================================
+   6. 拖拽：按下碎片 → 影子跟着手指 / 鼠标走
+   ========================================================= */
+function startDrag(e, i) {
+  const p = pieces[i];
+  if (!p || p.placed || drag) return;
+  if (e.button !== undefined && e.button !== 0) return;   // 只响应左键 / 单指
+
+  e.preventDefault();
+
+  const rect = PIECES[i];
+  const bw = board.clientWidth;
+  const bh = board.clientHeight;
+
+  /* 影子直接按「拼好后的真实大小」显示，方便对准位置 */
+  const ghost = pieceNode(i);
+  ghost.classList.add('dragging');
+  ghost.style.width = (bw * rect.w / VIEW_W) + 'px';
+  ghost.style.height = (bh * rect.h / VIEW_H) + 'px';
+  document.body.appendChild(ghost);
+
+  drag = {
+    i,
+    ghost,
+    w: bw * rect.w / VIEW_W,
+    h: bh * rect.h / VIEW_H,
+    x: e.clientX - bw * rect.w / VIEW_W / 2,   // 影子中心对准手指
+    y: e.clientY - bh * rect.h / VIEW_H / 2
+  };
+
+  ghost.style.left = drag.x + 'px';
+  ghost.style.top = drag.y + 'px';
+
+  p.slot.classList.add('picked');
+  board.classList.toggle('hover', isOverBoard());
+
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onUp);
+}
+
+/* 影子中心点是否落在底板里 */
+function isOverBoard() {
+  if (!drag) return false;
+  const b = board.getBoundingClientRect();
+  const cx = drag.x + drag.w / 2;
+  const cy = drag.y + drag.h / 2;
+  return cx > b.left && cx < b.right && cy > b.top && cy < b.bottom;
+}
+
+function onMove(e) {
+  if (!drag) return;
+  drag.x = e.clientX - drag.w / 2;
+  drag.y = e.clientY - drag.h / 2;
+  drag.ghost.style.left = drag.x + 'px';
+  drag.ghost.style.top = drag.y + 'px';
+  board.classList.toggle('hover', isOverBoard());
+}
+
+function onUp() {
+  if (!drag) return;
+
+  window.removeEventListener('pointermove', onMove);
+  window.removeEventListener('pointerup', onUp);
+  window.removeEventListener('pointercancel', onUp);
+
+  const d = drag;
+  const ok = isOverBoard();
+  drag = null;
+  board.classList.remove('hover');
+
+  d.ghost.remove();
+
+  if (ok) {
+    placePiece(d.i);
+  } else {
+    /* 没放进底板：碎片回到托盘原位（视觉上闪一下就好） */
+    pieces[d.i].slot.classList.remove('picked');
+  }
+}
+
+/* =========================================================
+   7. 放进底板：吸附到它自己的那一格
+   ========================================================= */
+function placePiece(i) {
+  const p = pieces[i];
+  if (!p || p.placed) return;
+
+  const rect = PIECES[i];
+  p.placed = true;
+  p.slot.classList.add('done');
+  p.slot.classList.remove('picked');
+
+  const el = pieceNode(i);
+  el.classList.add('board-piece');
+  el.style.left = (rect.x / VIEW_W * 100) + '%';
+  el.style.top = (rect.y / VIEW_H * 100) + '%';
+  el.style.width = (rect.w / VIEW_W * 100) + '%';
+  el.style.height = (rect.h / VIEW_H * 100) + '%';
+  board.appendChild(el);
+
+  placedCount++;
+  updateHint();
+
+  if (placedCount === TOTAL) celebrate();
+}
+
+function updateHint() {
+  if (placedCount === TOTAL) return;
+  hint.textContent = `拖动下面的碎片，放进虚线框里（${placedCount}/${TOTAL}）`;
+}
+
+/* =========================================================
+   8. 拼满：礼花 + 出现「去看看蛋糕」
+   ========================================================= */
+function celebrate() {
+  hint.textContent = '拼好啦，生日快乐！';
+  hint.classList.add('done');
+  board.classList.add('complete');
+
+  nextBtn.hidden = false;
+  nextBtn.classList.add('pop');
+
+  /* 从蛋糕中心先炸一朵，再补几朵从两侧落下 */
+  const b = board.getBoundingClientRect();
+  spawnConfetti(90, b.left + b.width / 2, b.top + b.height / 2);
+  setTimeout(() => spawnConfetti(70, innerWidth * 0.22, innerHeight * 0.34), 260);
+  setTimeout(() => spawnConfetti(70, innerWidth * 0.78, innerHeight * 0.34), 460);
+  setTimeout(() => spawnConfetti(110, innerWidth / 2, innerHeight * 0.28), 720);
+}
+
+/* =========================================================
+   9. 礼花粒子（canvas）
+   ========================================================= */
+const fx = document.getElementById('fx');
+const fxc = fx.getContext('2d');
+let fxDpr = 1;
+let fxRunning = false;
+
+const CONFETTI_COLORS = ['#ff8fb5', '#ffb07c', '#ffc46b', '#8fd6c4', '#a9c6f5', '#f2726f', '#ffffff'];
+let confetti = [];
+
+function fitFx() {
+  fxDpr = Math.min(window.devicePixelRatio || 1, 2);
+  fx.width = Math.floor(innerWidth * fxDpr);
+  fx.height = Math.floor(innerHeight * fxDpr);
+  fxc.setTransform(fxDpr, 0, 0, fxDpr, 0, 0);
+}
+
+function spawnConfetti(n, x, y) {
+  for (let i = 0; i < n; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 2 + Math.random() * 8;
+    confetti.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 4,
+      w: 5 + Math.random() * 6,
+      h: 8 + Math.random() * 7,
+      rot: Math.random() * Math.PI,
+      vr: (Math.random() - 0.5) * 0.3,
+      life: 1,
+      color: CONFETTI_COLORS[(Math.random() * CONFETTI_COLORS.length) | 0]
+    });
+  }
+  if (!fxRunning) {
+    fxRunning = true;
+    requestAnimationFrame(fxLoop);
+  }
+}
+
+function fxLoop() {
+  fxc.clearRect(0, 0, innerWidth, innerHeight);
+
+  for (let i = confetti.length - 1; i >= 0; i--) {
+    const c = confetti[i];
+    c.vy += 0.22;          // 重力
+    c.vx *= 0.995;         // 空气阻力
+    c.vy *= 0.995;
+    c.x += c.vx;
+    c.y += c.vy;
+    c.rot += c.vr;
+    c.life -= 0.004;
+
+    if (c.y > innerHeight + 40 || c.life <= 0) {
+      confetti.splice(i, 1);
+      continue;
+    }
+
+    fxc.save();
+    fxc.translate(c.x, c.y);
+    fxc.rotate(c.rot);
+    fxc.globalAlpha = Math.min(1, Math.max(0, c.life * 1.8));
+    fxc.fillStyle = c.color;
+    fxc.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+    fxc.restore();
+  }
+
+  if (confetti.length) {
+    requestAnimationFrame(fxLoop);
+  } else {
+    fxRunning = false;
+    fxc.clearRect(0, 0, innerWidth, innerHeight);
+  }
+}
+
+/* =========================================================
+   10. 尺寸自适应：让底板刚好放进中间的可用区域
+   ========================================================= */
+function fitBoard() {
+  const stage = document.querySelector('.stage');
+  const r = stage.getBoundingClientRect();
+  const ratio = VIEW_W / VIEW_H;
+  const maxW = Math.min(innerWidth * 0.86, 320);
+  const h = Math.min(r.height, maxW / ratio);
+  const w = h * ratio;
+
+  board.style.width = w + 'px';
+  board.style.height = h + 'px';
+}
+
+fitFx();
+fitBoard();
+
+window.addEventListener('resize', () => {
+  fitFx();
+  fitBoard();
+});
+window.addEventListener('orientationchange', () => setTimeout(fitBoard, 200));
+setTimeout(fitBoard, 80);   // 等字体 / 布局稳定后再量一次
+
+/* =========================================================
+   11. 页面跳转
+   ========================================================= */
+document.getElementById('backBtn').addEventListener('click', () => {
+  location.href = 'index.html';
+});
+
+nextBtn.addEventListener('click', () => {
+  location.href = '幸运转盘.html';
+});
+
+/* =========================================================
+   12. 音乐：5 个页面共用 music/birthday.mp3
+   · 用 sessionStorage 记住「播放到第几秒」和「开/关」
+   · 新页面先恢复进度再尝试播放，被拦截时首次触摸补播
+   ========================================================= */
+/* 背景音乐：跨页续播逻辑统一在 assets/js/bgm.js */
+</script>
+</body>
+</html>

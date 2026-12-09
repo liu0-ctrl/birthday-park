@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover" />
+<meta name="theme-color" content="#120d1f" />
+<title>许愿蛋糕</title>
+<style>
+  /* ================= 基础 ================= */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    overflow: hidden;
+    color: #ffffff;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    /* 深色夜空 */
+    background:
+      radial-gradient(140% 100% at 50% 12%, #2a1f45 0%, #1a1330 38%, #0d0a19 70%, #06040c 100%);
+  }
+
+  /* 所有粒子（星空 / 蛋糕 / 火焰 / 礼花 / 烟花）都画在这块画布上 */
+  #stage {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+  }
+
+  .vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: radial-gradient(115% 78% at 50% 46%, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, .5) 100%);
+  }
+
+  /* ================= 标题 + 蛋糕：整组上下居中 ================= */
+  .wish-wrap {
+    position: fixed;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    /* 顶部留白；底部预留提示语的位置，蛋糕不会压到提示 */
+    padding-top: calc(env(safe-area-inset-top) + 20px);
+    padding-bottom: calc(env(safe-area-inset-bottom) + 120px);
+    pointer-events: none;
+  }
+
+  /* 文字块：页面偏上方，水平 + 垂直居中，不贴顶部 */
+  .wish-text {
+    flex: 0 0 auto;
+    width: 100%;
+    text-align: center;
+    transition: opacity 1s ease, transform 1s ease;
+  }
+  .wish-text.dim { opacity: 0; transform: translateY(-10px); }
+  .wish-text .eyebrow {
+    font-size: 9.5px;
+    letter-spacing: .52em;
+    text-indent: .52em;
+    text-transform: uppercase;
+    color: rgba(255, 190, 215, .55);
+  }
+  .wish-text h1 {
+    margin-top: 12px;
+    font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", serif;
+    font-weight: 700;
+    font-size: clamp(19px, 5.4vw, 26px);
+    letter-spacing: .3em;
+    text-indent: .3em;
+    color: rgba(255, 255, 255, .88);
+    text-shadow: 0 0 22px rgba(255, 150, 190, .35);
+  }
+  /* 标题下方的年龄副标题：暖金 + 微弱光晕，不抢标题 */
+  .wish-text .age {
+    margin-top: 13px;
+    font-size: clamp(11px, 3.1vw, 13px);
+    letter-spacing: .3em;
+    text-indent: .3em;
+    color: #ffd9a5;
+    text-shadow:
+      0 0 14px rgba(255, 178, 120, .55),
+      0 0 30px rgba(255, 120, 165, .3);
+    opacity: .92;
+  }
+
+  /* 蛋糕块：紧接文字下方，宽 ≤76vw、高 ≤42dvh */
+  .cake-block {
+    flex: none;
+    width: min(76vw, 300px);
+    aspect-ratio: 1 / 1;
+    max-height: 42dvh;
+    margin-top: clamp(48px, 12vw, 68px);
+  }
+
+  /* ================= 底部提示 ================= */
+  .hint {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(env(safe-area-inset-bottom) + 108px);
+    text-align: center;
+    font-size: 12.5px;
+    letter-spacing: .22em;
+    text-indent: .22em;
+    color: rgba(255, 214, 230, .72);
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .8s ease;
+  }
+  .hint.show { opacity: 1; animation: breathe 2.6s ease-in-out infinite; }
+  .hint.hide { opacity: 0; animation: none; }
+  @keyframes breathe {
+    0%, 100% { opacity: .45; }
+    50%      { opacity: 1; }
+  }
+
+  /* ================= 最终长祝福 ================= */
+  .modal {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* 底部多留一点空间，祝福卡片不会压到【再看一遍】按钮 */
+    padding: 16px 16px calc(env(safe-area-inset-bottom) + 88px);
+    pointer-events: none;      /* 不挡住烟花，只有卡片可点 */
+  }
+
+  /* ---------- 书本外层：负责“翻书”动画 ---------- */
+  .book {
+    position: relative;
+    width: 100%;               /* 左右各留 16px（由 .modal 的 padding 控制） */
+    max-width: 540px;
+    opacity: 0;
+    /* 初始：像一本刚被掀开的书 —— 窄、侧着、略低 */
+    transform: perspective(1500px) rotateY(-34deg) rotateX(3deg) scaleX(.55) translateY(16px);
+    transform-origin: 64% 50%;
+    transition: opacity .68s ease, transform .78s cubic-bezier(.18, .9, .22, 1);
+    pointer-events: none;
+  }
+  .modal.show .book {
+    opacity: 1;
+    transform: perspective(1500px) rotateY(0deg) rotateX(0deg) scaleX(1) translateY(0);
+    pointer-events: auto;
+  }
+
+  /* 翻页时掠过的一道柔光，让展开更像纸张翻动 */
+  .book::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 18px;
+    pointer-events: none;
+    background: linear-gradient(100deg,
+      rgba(255, 220, 235, 0) 0%,
+      rgba(255, 220, 235, .10) 42%,
+      rgba(255, 220, 235, .42) 56%,
+      rgba(255, 220, 235, 0) 72%);
+    opacity: 0;
+  }
+  .modal.show .book::after { animation: pageSheen .95s ease-out .08s both; }
+  @keyframes pageSheen {
+    0%   { opacity: 0; transform: translateX(-26%) skewX(-7deg); }
+    40%  { opacity: 1; }
+    100% { opacity: 0; transform: translateX(26%) skewX(-7deg); }
+  }
+
+  /* 书本主体：左右两页（用 flex，方便让正文那一页自己滚动） */
+  .book-inner {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    max-height: 80vh;          /* 老浏览器兜底 */
+    /* 同时保证不会顶出屏幕：扣掉上下留白和安全区 */
+    max-height: min(80dvh, calc(100dvh - 112px - env(safe-area-inset-bottom)));
+    border-radius: 18px;
+    overflow: hidden;
+    /* 深色半透明书页 */
+    background: linear-gradient(165deg, rgba(44, 29, 60, .94) 0%, rgba(26, 17, 40, .96) 100%);
+    /* 柔和粉色描边 + 内阴影，做出纸张厚度 */
+    border: 1px solid rgba(255, 186, 214, .28);
+    box-shadow:
+      0 36px 82px -34px rgba(255, 112, 168, .5),
+      inset 0 1px 0 rgba(255, 255, 255, .1),
+      inset 0 0 74px rgba(255, 120, 170, .08);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+
+  /* 中间的书脊 */
+  .book-inner::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 1px;
+    transform: translateX(-.5px);
+    background: linear-gradient(180deg,
+      rgba(255, 190, 220, 0) 0%,
+      rgba(255, 190, 220, .34) 16%,
+      rgba(255, 190, 220, .16) 84%,
+      rgba(255, 190, 220, 0) 100%);
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .page {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    padding: 26px 22px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 左页：主标题，竖直居中 */
+  .page-left {
+    flex: 1 1 0;
+    justify-content: center;
+    text-align: center;
+    box-shadow: inset -24px 0 30px -26px rgba(0, 0, 0, .95);
+  }
+
+  /* 右页：正文，可滚动 */
+  .page-right {
+    flex: 1 1 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    box-shadow: inset 24px 0 30px -26px rgba(0, 0, 0, .95);
+    /* Firefox：细滚动条 */
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 168, 198, .5) transparent;
+  }
+  /* Chrome / Safari：细窄的粉色滚动条，轨道透明 */
+  .page-right::-webkit-scrollbar { width: 6px; }
+  .page-right::-webkit-scrollbar-track { background: transparent; }
+  .page-right::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, rgba(255, 186, 212, .72), rgba(255, 128, 170, .58));
+    border-radius: 99px;
+  }
+  .page-right::-webkit-scrollbar-thumb:hover { background: rgba(255, 186, 212, .85); }
+  /* 文字能完整放下时，直接把滚动条藏掉（仍可滚动） */
+  .page-right.no-scroll { scrollbar-width: none; }
+  .page-right.no-scroll::-webkit-scrollbar { width: 0; display: none; }
+
+  .page .mini {
+    font-size: 9px;
+    letter-spacing: .48em;
+    text-indent: .48em;
+    text-transform: uppercase;
+    color: rgba(255, 190, 215, .6);
+  }
+
+  .page h2 {
+    margin-top: 14px;
+    font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", "STSong", serif;
+    font-weight: 600;
+    /* 字号跟着屏幕走，窄屏自动变小，不会把标题挤断 */
+    font-size: clamp(24px, 6.6vw, 34px);
+    letter-spacing: .08em;
+    text-indent: .08em;
+    background: linear-gradient(180deg, #ffffff 0%, #ffe6f0 40%, #ffaed0 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 16px rgba(255, 150, 195, .55)) drop-shadow(0 0 40px rgba(255, 90, 150, .35));
+    animation: glowPulse 3s ease-in-out infinite;
+  }
+  @keyframes glowPulse {
+    0%, 100% { filter: drop-shadow(0 0 14px rgba(255, 150, 195, .5)) drop-shadow(0 0 36px rgba(255, 90, 150, .32)); }
+    50%      { filter: drop-shadow(0 0 22px rgba(255, 175, 205, .8)) drop-shadow(0 0 56px rgba(255, 100, 160, .48)); }
+  }
+
+  .page .line {
+    width: 40px;
+    height: 1px;
+    margin: 16px auto;
+    background: linear-gradient(90deg, transparent, rgba(255, 175, 205, .8), transparent);
+  }
+
+  .page .bless {
+    /* 手机 14~15px，行距 1.6，读起来更松散 */
+    font-size: clamp(14px, 3.8vw, 15px);
+    line-height: 1.6;
+    letter-spacing: .045em;
+    color: rgba(255, 230, 240, .82);
+    white-space: pre-line;      /* 文字里的换行会生效 */
+    text-align: left;
+  }
+
+  /* ================= 竖屏 / 小屏：两页改成上下堆叠 ================= */
+  @media (max-width: 560px) {
+    .book-inner {
+      flex-direction: column;
+    }
+
+    /* 竖排后书脊换成标题页下方的一条分隔线 */
+    .book-inner::before { display: none; }
+
+    .page { padding: 14px 16px; }
+
+    /* 上：标题页 */
+    .page-left {
+      flex: 0 0 auto;
+      padding: 16px 16px 12px;
+      border-bottom: 1px solid rgba(255, 190, 220, .18);
+      box-shadow: inset 0 -18px 24px -24px rgba(0, 0, 0, .9);
+    }
+    .page-left h2 { margin-top: 8px; }
+    .page-left .line { margin: 10px auto 0; }
+
+    /* 下：正文页，占满剩余高度并在内部滚动 */
+    .page-right {
+      flex: 1 1 auto;
+      min-height: 0;
+      padding: 14px 16px 16px;
+      box-shadow: none;
+    }
+  }
+
+  /* ================= 再看一遍 ================= */
+  .again {
+    position: fixed;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom) + 34px);
+    transform: translate(-50%, 16px);
+    height: 48px;
+    padding: 0 36px;
+    border-radius: 26px;
+    border: 1px solid rgba(255, 255, 255, .26);
+    background: rgba(255, 255, 255, .08);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    color: #ffe6f0;
+    font-family: inherit;
+    font-size: 13.5px;
+    letter-spacing: .2em;
+    text-indent: .2em;
+    cursor: pointer;
+    z-index: 5;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .9s ease, transform .9s cubic-bezier(.16, 1, .3, 1), background .2s ease;
+  }
+  .again.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    pointer-events: auto;
+  }
+  .again:active { transform: translate(-50%, 0) scale(.96); background: rgba(255, 255, 255, .16); }
+
+  /* ================= 音乐按钮 ================= */
+  .music-btn {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 18px);
+    right: 18px;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255, 255, 255, .18);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .07);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    color: rgba(255, 205, 225, .9);
+    cursor: pointer;
+    z-index: 6;
+    transition: transform .18s ease, background .2s ease;
+  }
+  .music-btn:active { transform: scale(.92); }
+  .music-btn svg { width: 21px; height: 21px; }
+  .music-btn .ico-off { display: none; }
+  .music-btn:not(.playing) .ico-on { display: none; }
+  .music-btn:not(.playing) .ico-off { display: block; }
+  .music-btn.playing { box-shadow: 0 0 22px -4px rgba(255, 130, 180, .55); }
+</style>
+<link rel="stylesheet" href="assets/css/party.css">
+<link rel="stylesheet" href="assets/css/park-shell.css">
+</head>
+<body class="is-night">
+  <a class="lv-back" href="index.html"><span class="idx">6</span>返回地图</a>
+  <canvas id="stage"></canvas>
+  <div class="vignette"></div>
+
+  <!-- 标题 + 蛋糕 -->
+  <div class="wish-wrap">
+    <div class="wish-text" id="hud">
+      <p class="eyebrow">Make a Wish</p>
+      <h1>许个愿吧</h1>
+      <p class="age">20 · 二十岁</p>
+    </div>
+    <!-- 蛋糕画在 canvas 上，这块只负责占位与测量 -->
+    <div class="cake-block" id="cakeBlock" aria-hidden="true"></div>
+  </div>
+
+  <!-- 操作提示 -->
+  <p class="hint" id="hint">停留5秒许个愿，然后轻触蜡烛，吹灭它</p>
+  
+
+  <!-- 最终长祝福：做成一本翻开的书，左页标题 + 右页正文（文字随便改） -->
+  <div class="modal" id="modal">
+    <div class="book">
+      <div class="book-inner">
+        <!-- 左页：主标题 -->
+        <section class="page page-left">
+          <p class="mini">To my best friend</p>
+          <h2>生日快乐！</h2>
+          <div class="line"></div>
+        </section>
+
+        <!-- 右页：正文（放不下时可滚动，滚动条是细粉色） -->
+        <section class="page page-right" id="pageRight">
+          <p class="bless">今天好朋友满20大寿了
+新的一岁，不用急着变得多厉害。
+想做的事就慢慢做，想见的人就去见，
+累了就躺一会儿，委屈了就说出来。
+
+愿你被这个世界温柔以待，
+也愿你永远保留说走就走的底气。
+最后祝你天天开心！！！！</p>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- 终章：回到派对地图 -->
+  <button class="again" id="again">回到遇见 →</button>
+
+  <!-- 音乐按钮 -->
+  <button class="music-btn" id="musicBtn" aria-label="背景音乐开关" aria-pressed="false">
+    <svg class="ico-on" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M9.5 17.4V6.5l8.6-1.7v10.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="7" cy="17.6" r="2.5" fill="currentColor"/>
+      <circle cx="15.6" cy="15.4" r="2.5" fill="currentColor"/>
+    </svg>
+    <svg class="ico-off" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M9.5 17.4V6.5l8.6-1.7v10.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
+      <circle cx="7" cy="17.6" r="2.5" fill="currentColor" opacity=".55"/>
+      <circle cx="15.6" cy="15.4" r="2.5" fill="currentColor" opacity=".55"/>
+      <path d="M4 3.5l16 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+  </button>
+
+  <!-- 蛋糕页专属音乐：生日钢琴曲 -->
+  <!-- 背景音乐：5 个页面共用同一首，跳页后接着往下放 -->
+  <audio id="bgm" src="assets/audio/birthday-song.m4a" loop preload="auto" data-own="1"></audio>
+  <script src="assets/js/bgm.js"></script>
+
+<script>
+/* =========================================================
+   0. 小工具
+   ========================================================= */
+const cv = document.getElementById('stage');
+const ctx = cv.getContext('2d');
+
+let W = 0, H = 0, DPR = 1;
+let last = 0;
+
+/* 十六进制颜色 → rgba */
+function hexA(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+/* 预渲染「发光点」贴图：配合 lighter 混合模式就是霓虹光点 */
+const SPRITES = {};
+function sprite(color) {
+  if (SPRITES[color]) return SPRITES[color];
+  const S = 32;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+  grd.addColorStop(0, hexA(color, 1));
+  grd.addColorStop(0.16, hexA(color, 0.95));
+  grd.addColorStop(0.42, hexA(color, 0.32));
+  grd.addColorStop(1, hexA(color, 0));
+  g.fillStyle = grd;
+  g.fillRect(0, 0, S, S);
+  SPRITES[color] = c;
+  return c;
+}
+
+/* =========================================================
+   1. 全局数据
+   ========================================================= */
+let stars = [];      // 背景星空
+let cake = [];       // 蛋糕粒子
+let flames = [];     // 蜡烛火焰
+let smokes = [];     // 吹灭后的青烟
+let sparks = [];     // 烟花火花
+let flashes = [];    // 爆炸闪光
+let confetti = [];   // 全屏礼花纸片
+
+let geo = null;      // 蛋糕几何信息
+let candles = [];    // 蜡烛位置
+
+let phase = 'assemble';    // assemble 汇聚 → waiting 等待许愿 → blow 吹灭中 → celebrate 庆祝
+let assembleStart = 0;
+let candleLit = true;
+let fwUntil = 0;           // 烟花持续到什么时候
+let nextBurstAt = 0;       // 下一次烟花时间
+let confettiAt = 0;        // 下一次撒礼花时间
+
+/* 三层配色：底层深玫红 → 中层粉 → 顶层奶油白 */
+const TIERS = [
+  { body: '#ff2f74', rim: '#ff9ec2' },
+  { body: '#ff8fb5', rim: '#ffd6e5' },
+  { body: '#ffe6c7', rim: '#fffdf6' }
+];
+const GOLD = '#ffd36e';
+const PLATE = '#7b90d8';
+const FW_COLORS = ['#ff6fa5', '#ffd166', '#7be0ff', '#c08bff', '#8bffb0', '#ff8f6b'];
+const CONF_COLORS = ['#ffd166', '#ff8fb5', '#ffb4c8', '#9fd8ff', '#b8f0c8', '#c9b6ff'];
+
+/* =========================================================
+   2. 星空
+   ========================================================= */
+function buildStars() {
+  const n = Math.round((W * H) / 9000);
+  stars = [];
+  for (let i = 0; i < n; i++) {
+    stars.push({
+      x: Math.random() * W,
+      y: Math.random() * H * 0.85,
+      r: 0.5 + Math.random() * 1.3,
+      ph: Math.random() * Math.PI * 2,
+      spd: 0.0008 + Math.random() * 0.0022
+    });
+  }
+}
+
+function drawStars(now) {
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#ffffff';
+  for (const s of stars) {
+    const tw = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(now * s.spd + s.ph));
+    ctx.globalAlpha = tw * 0.85;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* =========================================================
+   3. 蛋糕几何：三层 + 三根蜡烛
+   ========================================================= */
+function buildGeometry() {
+  /* 以页面上的 .cake-block 为画布区域：蛋糕画在文字正下方 */
+  const blockRect = document.getElementById('cakeBlock').getBoundingClientRect();
+  const areaW = blockRect.width || Math.min(W * 0.76, 300);
+  const areaH = blockRect.height || Math.min(H * 0.42, 340);
+
+  const cx = W / 2;
+  const baseY = blockRect.bottom - 8;                   // 蛋糕底部，留在块内
+
+  let cw = Math.min(areaW / 1.12, 300);                 // 最底层宽度（含盘子留边）
+  let candleH = Math.min(cw * 0.17, 52);                // 蜡烛高度
+  let cakeH = Math.min(cw * 0.92, areaH - candleH - 10); // 三层总高，整块不超 42dvh
+
+  /* 三层比例：底 → 中 → 顶 */
+  const h1 = cakeH * 0.34;
+  const h2 = cakeH * 0.33;
+  const h3 = cakeH * 0.30;
+  const gapY = Math.max(3, cakeH * 0.02);              // 层与层之间留一点缝，边界更清楚
+  const topY = baseY - h1 - h2 - h3 - gapY * 2;
+
+  geo = {
+    cx, baseY, cw, candleH, topY,
+    plateY: baseY + 6,
+    plateW: cw * 1.08,
+    tiers: [
+      { w: cw,        h: h1, bottom: baseY },
+      { w: cw * 0.70, h: h2, bottom: baseY - h1 - gapY },
+      { w: cw * 0.44, h: h3, bottom: baseY - h1 - h2 - gapY * 2 }
+    ]
+  };
+
+  /* 三根蜡烛，均匀插在顶层 */
+  const gap = cw * 0.075;
+  candles = [-1, 0, 1].map(d => ({
+    x: cx + d * gap,
+    bottom: topY,
+    top: topY - candleH
+  }));
+}
+
+/* 生成蛋糕所有粒子的目标点 */
+function cakePoints() {
+  const pts = [];
+  const push = (x, y, color, size) => pts.push({ x, y, color, size });
+
+  // 粒子总量随屏幕面积变化：密度调高，保证蛋糕被星星填满
+  const base = Math.round(Math.min(3600, Math.max(2200, (W * H) / 100)));
+  const { cx, plateW, plateY, tiers } = geo;
+
+  /* --- 盘子 --- */
+  const nPlate = Math.round(base * 0.05);
+  for (let i = 0; i < nPlate; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const r = Math.sqrt(Math.random());
+    push(cx + Math.cos(a) * r * plateW / 2, plateY + Math.sin(a) * r * 5.5, PLATE, 3.5 + Math.random() * 3);
+  }
+
+  /* --- 三层蛋糕本体 --- */
+  const ratio = [0.44, 0.29, 0.17];
+  tiers.forEach((t, ti) => {
+    const style = TIERS[ti];
+    const n = Math.round(base * ratio[ti]);
+
+    for (let i = 0; i < n; i++) {
+      const k = Math.random();                 // 0 = 层顶，1 = 层底
+      const y = t.bottom - k * t.h;
+      const half = t.w / 2 * (0.93 + 0.07 * Math.sin(Math.PI * k)); // 侧壁微鼓
+      const x = cx + (Math.random() * 2 - 1) * half;
+      const edge = Math.abs(x - cx) / half;    // 越靠外越亮，做出体积感
+      if (edge > 0.84) push(x, y, style.rim, 4 + Math.random() * 3);
+      else push(x, y, style.body, 5 + Math.random() * 4.5);
+    }
+
+    /* 每层顶部一圈高光 */
+    const nRim = Math.round(n * 0.16);
+    for (let i = 0; i < nRim; i++) {
+      const k = Math.random() * 2 - 1;
+      const x = cx + k * t.w / 2;
+      const y = t.bottom - t.h - Math.cos(k * Math.PI / 2) * 3;
+      push(x, y, style.rim, 3.5 + Math.random() * 3.5);
+    }
+
+    /* 左右侧壁高光：让轮廓一眼看得清 */
+    const nSide = Math.round(n * 0.18);
+    for (let i = 0; i < nSide; i++) {
+      const k = Math.random();
+      const half = t.w / 2 * (0.93 + 0.07 * Math.sin(Math.PI * k));
+      const side = Math.random() < 0.5 ? -1 : 1;
+      push(cx + side * half * (0.95 + Math.random() * 0.05), t.bottom - k * t.h, style.rim, 3.5 + Math.random() * 3);
+    }
+  });
+
+  /* --- 金色糖珠 --- */
+  const nGold = Math.round(base * 0.045);
+  for (let i = 0; i < nGold; i++) {
+    const ti = (Math.random() * 3) | 0;
+    const t = tiers[ti];
+    const k = 0.12 + Math.random() * 0.72;
+    const half = t.w / 2 * (0.93 + 0.07 * Math.sin(Math.PI * k));
+    push(cx + (Math.random() * 2 - 1) * half * 0.92, t.bottom - k * t.h, GOLD, 3 + Math.random() * 2.5);
+  }
+
+  /* --- 三根蜡烛（细粒子柱） --- */
+  candles.forEach(c => {
+    const n = Math.round(base * 0.04) + 24;
+    for (let i = 0; i < n; i++) {
+      push(
+        c.x + (Math.random() - 0.5) * 7,
+        c.bottom - Math.random() * (c.bottom - c.top),
+        '#fff3dc',
+        4 + Math.random() * 3
+      );
+    }
+  });
+
+  return pts;
+}
+
+/* 组装蛋糕：粒子从随机位置飞向目标点 */
+function buildCake() {
+  buildGeometry();
+  const pts = cakePoints();
+
+  cake = pts.map(p => {
+    const outside = Math.random() < 0.5;   // 一半粒子从屏幕外飞进来
+    return {
+      x: outside ? Math.random() * W * 1.6 - W * 0.3 : Math.random() * W,
+      y: outside ? Math.random() * H * 1.4 - H * 0.2 : Math.random() * H,
+      vx: 0, vy: 0,
+      tx: p.x, ty: p.y,
+      size: p.size,
+      color: p.color,
+      delay: Math.random() * 700,          // 错峰出现，像被一点点堆起来
+      ph: Math.random() * Math.PI * 2,
+      k: 0.05 + Math.random() * 0.03
+    };
+  });
+
+  assembleStart = performance.now();
+  flames = [];
+  smokes = [];
+}
+
+/* =========================================================
+   4. 每帧更新
+   ========================================================= */
+function updateCake(now, f) {
+  ctx.globalCompositeOperation = 'lighter';
+  const assembling = phase === 'assemble';
+
+  for (const p of cake) {
+    if (assembling && now - assembleStart < p.delay) continue;  // 还没轮到它
+
+    p.vx += (p.tx - p.x) * p.k * f;
+    p.vy += (p.ty - p.y) * p.k * f;
+    const damp = Math.pow(0.87, f);
+    p.vx *= damp;
+    p.vy *= damp;
+    p.x += p.vx * f;
+    p.y += p.vy * f;
+
+    const s = p.size * 1.45;
+    const wob = Math.sin(now * 0.0016 + p.ph) * 0.4;
+    ctx.globalAlpha = 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(now * 0.003 + p.ph));
+    ctx.drawImage(sprite(p.color), p.x - s / 2, p.y + wob - s / 2, s, s);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function updateFlames(now, f) {
+  /* 没吹灭时：持续从烛芯喷出火焰粒子 */
+  if (candleLit) {
+    candles.forEach(c => {
+      if (flames.length < 110 && Math.random() < 0.9) {
+        flames.push({
+          x: c.x + (Math.random() - 0.5) * 3,
+          y: c.top + (Math.random() - 0.5) * 2,
+          vx: (Math.random() - 0.5) * 0.3,
+          vy: -(0.35 + Math.random() * 0.45),
+          life: 1,
+          decay: 0.034 + Math.random() * 0.022,
+          size: 6 + Math.random() * 5,
+          dying: false
+        });
+      }
+    });
+  }
+
+  ctx.globalCompositeOperation = 'lighter';
+
+  for (let i = flames.length - 1; i >= 0; i--) {
+    const p = flames[i];
+    p.x += p.vx * f;
+    p.y += p.vy * f;
+    p.vy -= 0.006 * f;                 // 热气上浮
+    if (p.dying) { p.vx *= 0.94; p.vy *= 0.94; }
+    p.life -= (p.dying ? 0.055 : p.decay) * f;
+
+    if (p.life <= 0) { flames.splice(i, 1); continue; }
+
+    /* 火焰颜色随生命变化：白热 → 金黄 → 橙 → 红 */
+    let col = '#ff5a2b';
+    if (p.life > 0.78) col = '#fffbe6';
+    else if (p.life > 0.55) col = '#ffc46b';
+    else if (p.life > 0.32) col = '#ff9b3c';
+
+    const s = p.size * (0.55 + p.life * 0.95);
+    ctx.globalAlpha = Math.min(1, p.life * 1.5);
+    ctx.drawImage(sprite(col), p.x - s / 2, p.y - s / 2, s, s);
+  }
+  ctx.globalAlpha = 1;
+
+  /* 烛光把周围照亮一点 */
+  if (candleLit) {
+    candles.forEach(c => {
+      const g = ctx.createRadialGradient(c.x, c.top + 10, 0, c.x, c.top + 10, 52);
+      g.addColorStop(0, 'rgba(255, 190, 110, .28)');
+      g.addColorStop(1, 'rgba(255, 190, 110, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(c.x, c.top + 10, 52, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+}
+
+function updateSmoke(f) {
+  if (!smokes.length) return;
+  ctx.globalCompositeOperation = 'source-over';
+  for (let i = smokes.length - 1; i >= 0; i--) {
+    const p = smokes[i];
+    p.x += p.vx * f;
+    p.y += p.vy * f;
+    p.vy -= 0.006 * f;
+    p.vx += (Math.random() - 0.5) * 0.03 * f;
+    p.size += 0.16 * f;
+    p.life -= p.decay * f;
+
+    if (p.life <= 0) { smokes.splice(i, 1); continue; }
+
+    ctx.globalAlpha = p.life * 0.16;
+    ctx.fillStyle = '#cfc6de';
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function updateSparks(f) {
+  if (!sparks.length) return;
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const p = sparks[i];
+    p.px = p.x;
+    p.py = p.y;
+    p.vx *= Math.pow(0.985, f);
+    p.vy = p.vy * Math.pow(0.985, f) + 0.052 * f;   // 重力
+    p.x += p.vx * f;
+    p.y += p.vy * f;
+    p.life -= p.decay * f;
+
+    if (p.life <= 0) { sparks.splice(i, 1); continue; }
+
+    const a = Math.max(0, p.life);
+
+    /* 拖尾 */
+    ctx.strokeStyle = hexA(p.color, a * 0.85);
+    ctx.lineWidth = Math.max(0.6, p.size * a);
+    ctx.beginPath();
+    ctx.moveTo(p.px, p.py);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+
+    /* 火花头部光晕 */
+    const g = p.size * 3.6;
+    ctx.globalAlpha = a;
+    ctx.drawImage(sprite(p.color), p.x - g / 2, p.y - g / 2, g, g);
+    ctx.globalAlpha = 1;
+  }
+}
+
+function updateFlashes(f) {
+  if (!flashes.length) return;
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = flashes.length - 1; i >= 0; i--) {
+    const fl = flashes[i];
+    fl.life -= 0.05 * f;
+    if (fl.life <= 0) { flashes.splice(i, 1); continue; }
+    const r = fl.max * (1 - fl.life) + 8;
+    const g = ctx.createRadialGradient(fl.x, fl.y, 0, fl.x, fl.y, r);
+    g.addColorStop(0, `rgba(255, 242, 226, ${0.3 * fl.life})`);
+    g.addColorStop(0.5, `rgba(255, 190, 220, ${0.12 * fl.life})`);
+    g.addColorStop(1, 'rgba(255, 190, 220, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(fl.x, fl.y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+/* ---------- 礼花纸片：从天上飘下来 ---------- */
+function spawnConfetti(n) {
+  for (let i = 0; i < n; i++) {
+    confetti.push({
+      x: Math.random() * W,
+      y: -20 - Math.random() * H * 0.5,
+      w: 5 + Math.random() * 6,
+      h: 8 + Math.random() * 10,
+      vx: (Math.random() - 0.5) * 0.8,
+      vy: 1.2 + Math.random() * 2.0,
+      rot: Math.random() * Math.PI * 2,
+      vr: (Math.random() - 0.5) * 0.14,
+      sway: Math.random() * Math.PI * 2,
+      color: CONF_COLORS[(Math.random() * CONF_COLORS.length) | 0]
+    });
+  }
+}
+
+function updateConfetti(now, f) {
+  if (!confetti.length) return;
+  ctx.globalCompositeOperation = 'source-over';
+  for (let i = confetti.length - 1; i >= 0; i--) {
+    const c = confetti[i];
+    c.x += (c.vx + Math.sin(now * 0.002 + c.sway) * 0.7) * f;
+    c.y += c.vy * f;
+    c.rot += c.vr * f;
+    if (c.y > H + 30) { confetti.splice(i, 1); continue; }
+
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(c.rot);
+    ctx.globalAlpha = 0.92;
+    ctx.fillStyle = c.color;
+    ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/* 一次烟花爆炸 */
+function burst(x, y) {
+  const c1 = FW_COLORS[(Math.random() * FW_COLORS.length) | 0];
+  const c2 = FW_COLORS[(Math.random() * FW_COLORS.length) | 0];
+  const n = 70 + ((Math.random() * 50) | 0);
+
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 1.2 + Math.random() * 4.6;
+    const r = Math.random();
+    sparks.push({
+      x, y, px: x, py: y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp,
+      life: 1,
+      decay: 0.011 + Math.random() * 0.012,
+      color: r < 0.22 ? '#ffffff' : (r < 0.6 ? c1 : c2),
+      size: 1.6 + Math.random() * 2
+    });
+  }
+  flashes.push({ x, y, max: 120 + Math.random() * 90, life: 1 });
+}
+
+/* =========================================================
+   5. 吹蜡烛 → 礼花 + 烟花 → 长祝福
+   ========================================================= */
+function blowOut() {
+  if (phase !== 'waiting') return;
+  phase = 'blow';
+  candleLit = false;
+
+  /* 火焰被吹散 */
+  flames.forEach(p => {
+    p.dying = true;
+    p.vx += (Math.random() - 0.5) * 3;
+    p.vy -= 0.6 + Math.random() * 0.8;
+  });
+
+  /* 一缕青烟 */
+  candles.forEach(c => {
+    for (let i = 0; i < 14; i++) {
+      smokes.push({
+        x: c.x + (Math.random() - 0.5) * 4,
+        y: c.top,
+        vx: (Math.random() - 0.5) * 0.35,
+        vy: -(0.25 + Math.random() * 0.4),
+        life: 1,
+        decay: 0.005 + Math.random() * 0.006,
+        size: 5 + Math.random() * 6
+      });
+    }
+  });
+
+  /* 等火苗散尽，开始庆祝 */
+  setTimeout(() => {
+    phase = 'celebrate';
+    const now = performance.now();
+    fwUntil = now + 6500;
+    nextBurstAt = now;
+    confettiAt = now;
+
+    document.getElementById('hud').classList.add('dim');
+    document.getElementById('hint').classList.add('hide');
+    document.getElementById('modal').classList.add('show');
+    document.getElementById('again').classList.add('show');
+
+    /* 展开后重新量一次，文字放得下就把滚动条藏掉 */
+    syncPageScrollbar();
+
+    /* 开场：先撒礼花，再来几发大烟花 */
+    spawnConfetti(120);
+    burst(W / 2, H * 0.30);
+    setTimeout(() => burst(W * 0.24, H * 0.22), 180);
+    setTimeout(() => burst(W * 0.76, H * 0.24), 340);
+  }, 620);
+}
+
+/* 点击画面任意位置都算吹蜡烛（手机上更好点） */
+cv.addEventListener('click', blowOut);
+
+/* 右页文字不多时藏掉滚动条（内容依然可以滚动） */
+const pageRight = document.getElementById('pageRight');
+function syncPageScrollbar() {
+  pageRight.classList.toggle(
+    'no-scroll',
+    pageRight.scrollHeight <= pageRight.clientHeight + 2
+  );
+}
+syncPageScrollbar();
+window.addEventListener('resize', syncPageScrollbar);
+window.addEventListener('load', syncPageScrollbar);
+
+/* =========================================================
+   6. 主循环
+   ========================================================= */
+function frame(now) {
+  if (!last) { last = now; assembleStart = now; }
+  const dt = Math.min(42, now - last);
+  last = now;
+  const f = Math.max(0.4, Math.min(2.4, dt / 16.67));  // 以 60fps 为基准的时间因子
+
+  ctx.clearRect(0, 0, W, H);
+
+  drawStars(now);
+  updateCake(now, f);
+
+  /* 汇聚完成 → 进入等待许愿 */
+  if (phase === 'assemble' && now - assembleStart > 1700) {
+    phase = 'waiting';
+    document.getElementById('hint').classList.add('show');
+  }
+
+  updateFlames(now, f);
+  updateSmoke(f);
+
+  /* 庆祝期间：烟花连续绽放 + 不断补充礼花 */
+  if (phase === 'celebrate') {
+    if (now < fwUntil && now > nextBurstAt) {
+      burst(W * (0.1 + Math.random() * 0.8), H * (0.08 + Math.random() * 0.45));
+      nextBurstAt = now + 220 + Math.random() * 260;
+    }
+    if (now > confettiAt && confetti.length < 200) {
+      spawnConfetti(26);
+      confettiAt = now + 700;
+    }
+  }
+
+  updateFlashes(f);
+  updateSparks(f);
+  updateConfetti(now, f);
+
+  requestAnimationFrame(frame);
+}
+
+/* =========================================================
+   7. 尺寸自适应
+   ========================================================= */
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+
+  cv.width = Math.round(W * DPR);
+  cv.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+  buildStars();
+
+  // 已经在庆祝就不再重建蛋糕，避免打断烟花
+  if (phase === 'assemble' || phase === 'waiting') buildCake();
+}
+
+resize();
+requestAnimationFrame(frame);
+
+let rzTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(rzTimer);
+  rzTimer = setTimeout(resize, 200);
+});
+
+/* 终章出口：回到派对地图 */
+document.getElementById('again').addEventListener('click', () => {
+  location.href = 'index.html';
+});
+
+/* =========================================================
+   8. 音乐（蛋糕页专属生日歌）
+   ========================================================= */
+/* 背景音乐：跨页续播逻辑统一在 assets/js/bgm.js */
+</script>
+</body>
+</html>

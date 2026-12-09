@@ -1,0 +1,116 @@
+/* =========================================================================
+   生日派对 · 关卡公共外壳
+   - 只负责：主题变量、统一字体、顶部主题栏、右下「返回主派对」按钮
+   - 不覆盖各关卡原有布局、玩法与配色，尽量只做“视觉收敛”
+   - 由 levels/*/index.html 在 party.css 之后引入
+   ========================================================================= */
+
+/* 与首页一致的配色变量 */
+:root {
+  --pink-1: #fff6f8;
+  --pink-2: #fff0f4;
+  --pink-3: #ffdbe5;
+  --pink-4: #f7b6cb;
+  --pink-5: #e98aa9;
+  --ink: #8a5566;
+  --ink-2: #b98a9b;
+  --gold: #d9b26a;
+  --card: #fffdfd;
+}
+
+/* 字体统一（只在 body 层声明，标题等自定义字体保持不变） */
+html body {
+  font-family: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+
+/* ---------- 顶部生日主题栏（固定在最上方，不占布局、不拦截点击） ---------- */
+.park-shell-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 9998;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: calc(env(safe-area-inset-top, 0px) + 6px) 12px 6px;
+  font-family: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 1.1px;
+  color: #a85f7c;
+  background: linear-gradient(180deg, rgba(255, 250, 248, .92), rgba(255, 240, 243, .66));
+  border-bottom: 1px solid rgba(247, 182, 203, .38);
+  pointer-events: none;
+}
+
+.park-shell-bar .num {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #f9a9c4, #e98aa9);
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* ---------- 右下角固定「返回主派对」 ---------- */
+.park-shell-return {
+  position: fixed;
+  right: calc(env(safe-area-inset-right, 0px) + 12px);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 14px);
+  z-index: 9999;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .88);
+  border: 1px solid rgba(233, 138, 169, .45);
+  box-shadow: 0 6px 16px rgba(198, 126, 154, .16);
+  color: #a85f7c;
+  font-family: "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: .8px;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .18s ease, border-color .18s ease;
+}
+
+.park-shell-return:active {
+  transform: scale(.96);
+  border-color: rgba(233, 138, 169, .85);
+}
+
+/* 左上角旧的「返回地图」与外壳按钮重复，收进外壳统一入口 */
+.lv-back {
+  display: none !important;
+}
+
+/* ---------- 暗场关卡（许愿关）外壳配色 ---------- */
+body.is-night .park-shell-bar {
+  color: rgba(255, 226, 238, .8);
+  background: linear-gradient(180deg, rgba(16, 12, 28, .62), rgba(16, 12, 28, 0));
+  border-bottom-color: transparent;
+}
+
+body.is-night .park-shell-return {
+  color: #ffffff;
+  background: rgba(255, 255, 255, .16);
+  border-color: rgba(255, 255, 255, .32);
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .park-shell-return {
+    transition: none;
+  }
+  .park-shell-return:active {
+    transform: none;
+  }
+}

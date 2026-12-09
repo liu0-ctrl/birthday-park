@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#ffe4ea" />
+<title>生日快乐 · 1 2 3 4</title>
+<style>
+  /* ================= 基础样式 ================= */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body { height: 100%; overflow-x: hidden; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    color: #96606f;
+    /* 暖粉色温柔底色 */
+    background:
+      radial-gradient(95% 62% at 50% 4%, #fffdfb 0%, #fff2f6 30%, #ffe7ef 56%, #ffd9e4 78%, #f8c9d8 100%);
+  }
+
+  /* 背景柔光球（营造温柔的空气感） */
+  .glow {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(52px);
+    opacity: .55;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .glow.g1 { width: 62vw; height: 62vw; left: -20vw; top: -14vw; background: #ffd3e0; animation: floatA 14s ease-in-out infinite; }
+  .glow.g2 { width: 52vw; height: 52vw; right: -16vw; bottom: -8vw; background: #ffe2c9; animation: floatB 17s ease-in-out infinite; }
+  .glow.g3 { width: 40vw; height: 40vw; left: 30vw; bottom: 6vh; background: #fff0f4; animation: floatA 21s ease-in-out infinite reverse; }
+  @keyframes floatA { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(3vw, 4vh, 0); } }
+  @keyframes floatB { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(-4vw, -3vh, 0); } }
+
+  /* 飘落的粉色花瓣 */
+  .petal {
+    position: fixed;
+    top: -6vh;
+    width: 10px;
+    height: 10px;
+    border-radius: 60% 0 60% 60%;
+    background: linear-gradient(135deg, #ffd8e4, #ffb6ce);
+    opacity: .55;
+    pointer-events: none;
+    z-index: 1;
+    animation: fall linear infinite;
+  }
+  @keyframes fall {
+    0%   { transform: translate3d(0, -10vh, 0) rotate(0deg); }
+    100% { transform: translate3d(6vw, 112vh, 0) rotate(420deg); }
+  }
+
+  /* ================= 第一屏：一封信 ================= */
+  .book-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: max(56px, env(safe-area-inset-top, 0px) + 46px) 20px
+             max(28px, env(safe-area-inset-bottom, 0px) + 20px);
+    background: radial-gradient(120% 80% at 50% 34%, rgba(255, 253, 250, .98), rgba(255, 233, 240, .95));
+    transition: opacity .5s ease, transform .5s ease;
+  }
+  .book-screen.is-out {
+    opacity: 0;
+    transform: scale(.98);
+    pointer-events: none;
+  }
+  .book-card {
+    width: min(320px, 88vw);
+    padding: 30px 24px 24px;
+    border-radius: 20px;
+    text-align: center;
+    background: linear-gradient(160deg, #fffdf9, #ffeef2);
+    border: 1px solid rgba(247, 182, 203, .6);
+    box-shadow: 0 18px 34px -18px rgba(214, 140, 166, .5), inset 0 0 0 6px rgba(255, 255, 255, .55);
+  }
+  .book-card.is-shake { animation: bookShake .38s ease; }
+  @keyframes bookShake {
+    0%, 100% { transform: rotate(0deg); }
+    28%      { transform: rotate(-1.4deg); }
+    62%      { transform: rotate(1.2deg); }
+  }
+  .book-eyebrow {
+    font-size: 10px;
+    letter-spacing: .4em;
+    text-indent: .4em;
+    color: rgba(201, 122, 145, .75);
+    text-transform: uppercase;
+  }
+  .book-title {
+    margin-top: 10px;
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: .14em;
+    color: #3b3237;
+  }
+  .book-line {
+    width: 36px;
+    height: 1px;
+    margin: 14px auto;
+    background: linear-gradient(90deg, transparent, rgba(230, 152, 173, .85), transparent);
+  }
+  .book-words {
+    font-size: 15px;
+    letter-spacing: .2em;
+    color: #a8667f;
+  }
+  .book-hint {
+    margin-top: 10px;
+    min-height: 16px;
+    font-size: 11px;
+    letter-spacing: .12em;
+    color: rgba(178, 118, 136, .75);
+  }
+  .book-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 18px;
+  }
+  .book-btn {
+    min-height: 44px;
+    padding: 0 22px;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 13px;
+    letter-spacing: .14em;
+    cursor: pointer;
+    transition: transform .18s ease, opacity .18s ease;
+  }
+  .book-btn:active { transform: scale(.96); }
+  .book-btn.ghost {
+    border: 1px solid rgba(240, 150, 175, .6);
+    background: transparent;
+    color: #b3768c;
+  }
+  .book-btn.solid {
+    border: none;
+    color: #ffffff;
+    background: linear-gradient(135deg, #ffa8c0, #f4789a 55%, #ea6389);
+  }
+  .book-btn.solid.is-eager {
+    transform: scale(1.06);
+    box-shadow: 0 12px 24px -12px rgba(226, 100, 137, .9);
+  }
+  /* 未解锁：与左侧「再想想」保持一致（描边幽灵按钮），无渐变无阴影 */
+  .book-btn.solid[disabled] {
+    border: 1px solid rgba(240, 150, 175, .6);
+    background: transparent;
+    color: #b3768c;
+    box-shadow: none;
+    transform: none;
+    cursor: not-allowed;
+  }
+  /* 白光：只在第 1 关闪一次 */
+  .flash {
+    position: fixed;
+    inset: 0;
+    z-index: 9;
+    background: #ffffff;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .28s ease;
+  }
+  .flash.is-on { opacity: 1; }
+
+  /* ================= 生日时钟开场 ================= */
+  .clock-intro {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: max(20px, env(safe-area-inset-top, 0px) + 36px) 16px 24px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: radial-gradient(120% 80% at 50% 38%, rgba(255, 253, 250, .97), rgba(255, 236, 242, .93));
+    opacity: 0;                       /* 先在书后面待着 */
+    pointer-events: none;
+    transition: opacity .5s ease, transform .5s ease;
+  }
+  .clock-intro.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .clock-intro.is-out {
+    opacity: 0;
+    transform: scale(1.04);
+    pointer-events: none;
+  }
+  .clock-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 320px;
+  }
+  /* 四季画框：金色渐变外框 + 粉色衬边 + 白色画芯 */
+  .season-stage {
+    --frame-gold-light: #e8c98c;
+    --frame-gold: #d9b26a;
+    --frame-gold-deep: #c99a4a;
+    --frame-pink: #f7d9e2;
+    --frame-mat: #ffffff;
+    position: relative;
+    width: clamp(196px, 60vw, 248px);
+    aspect-ratio: 4 / 3;
+    margin: 0 0 14px;
+    border: 1px solid rgba(201, 154, 74, .72);
+    border-radius: 18px;
+    background: linear-gradient(135deg, var(--frame-gold-light), var(--frame-gold) 52%, var(--frame-gold-deep));
+    box-shadow:
+      0 12px 24px rgba(201, 154, 74, .24),
+      inset 0 1px 0 rgba(255, 255, 255, .82),
+      inset 0 0 0 2px rgba(255, 255, 255, .2);
+  }
+  .season-stage::before {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border-radius: 12px;
+    background: var(--frame-mat);
+    box-shadow: inset 0 1px 0 #ffffff;
+  }
+  .season-img {
+    position: absolute;
+    inset: 11px;
+    display: flex;
+    align-items: flex-end;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 3px solid var(--frame-pink);
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 11px;
+    letter-spacing: .2em;
+    color: rgba(122, 85, 102, .72);
+    opacity: 0;
+    transition: opacity .4s ease;
+  }
+  .season-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .season-img .season-label {
+    position: relative;
+    z-index: 1;
+    font-size: 11px;
+    letter-spacing: .2em;
+    color: rgba(122, 85, 102, .72);
+  }
+  .season-img.has-img .season-label { display: none; }   /* 有图就只显示图 */
+  .season-img.no-img img { display: none; }              /* 图缺失时回落到渐变 + 文字 */
+  .season-img.active { opacity: 1; }
+  /* 抽象画占位配色：春绿粉 / 夏蓝金 / 秋橙棕 / 冬冰蓝 */
+  .season-img[data-season="spring"] { background: linear-gradient(140deg, #d7ecd2, #ffd9e4 72%); }
+  .season-img[data-season="summer"] { background: linear-gradient(140deg, #cfe4f7, #f6e2b4 72%); }
+  .season-img[data-season="autumn"] { background: linear-gradient(140deg, #f9d2ab, #c9a184 72%); }
+  .season-img[data-season="winter"] { background: linear-gradient(140deg, #dceef7, #f4fbff 72%); }
+  .clock-dial {
+    width: clamp(168px, 52vw, 208px);
+    height: clamp(168px, 52vw, 208px);
+    touch-action: none;               /* 拖动表盘时不触发页面滚动 */
+    cursor: grab;
+    -webkit-user-select: none;
+    user-select: none;
+    /* 静态柔影，不做动画、不做大面积模糊 */
+    filter: drop-shadow(0 16px 22px rgba(214, 140, 166, .18));
+  }
+  .clock-dial.is-dragging { cursor: grabbing; }
+  .clock-hand {
+    transform-box: view-box;
+    transform-origin: 100px 100px;
+    will-change: transform;
+  }
+  .clock-tip {
+    font-size: 11px;
+    letter-spacing: .32em;
+    text-indent: .32em;
+    color: rgba(168, 95, 124, .72);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .clock-intro,
+    .book-screen,
+    .flash { transition: none; }
+    .clock-intro.is-out { transform: none; }
+    .book-card.is-shake { animation: none; }
+    .letter-screen,
+    .letter-stage,
+    .letter-copy,
+    .letter-line { transition: none; }
+    .letter-screen::before,
+    .letter-screen::after,
+    .star,
+    .nebula,
+    .ray { animation: none; }
+  }
+
+  /* ================= 信件屏（炫酷星空 → 星光蛋糕 → 点击显示名字） ================= */
+  .letter-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 7;
+    display: grid;
+    grid-template-rows: 1fr;
+    grid-template-columns: 1fr;
+    place-items: center;
+    overflow: hidden;
+    /* 浅粉生日星空：顶部最浅，中心偏亮，底部略深 */
+    background: linear-gradient(180deg, #ffe4ef 0%, #ffd1e3 48%, #f7bdd6 100%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .45s ease;
+    --px: "Press Start 2P", "Fusion Pixel", "Zpix", "Silkscreen", "Courier New", monospace;
+  }
+  .letter-screen.is-visible { opacity: 1; pointer-events: auto; }
+  .letter-screen.is-leaving { opacity: 0; }
+
+  /* 远星层：密集小星（1–2px），缓慢漂移 + 整体呼吸 */
+  .letter-screen::before {
+    content: "";
+    position: absolute;
+    inset: -20%;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      radial-gradient(1px 1px at 6px 14px, rgba(255,255,255,.95), transparent),
+      radial-gradient(1px 1px at 28px 6px, rgba(255,150,196,.95), transparent),
+      radial-gradient(2px 2px at 41px 26px, rgba(255,255,255,1), transparent),
+      radial-gradient(1px 1px at 57px 9px, rgba(255,255,255,.9), transparent),
+      radial-gradient(1px 1px at 66px 34px, rgba(255,170,208,.95), transparent),
+      radial-gradient(2px 2px at 18px 47px, rgba(255,255,255,.95), transparent),
+      radial-gradient(1px 1px at 78px 52px, rgba(255,255,255,.9), transparent),
+      radial-gradient(1px 1px at 52px 66px, rgba(255,140,190,.9), transparent),
+      radial-gradient(2px 2px at 88px 76px, rgba(255,255,255,1), transparent),
+      radial-gradient(1px 1px at 33px 84px, rgba(255,255,255,.9), transparent),
+      radial-gradient(1px 1px at 96px 18px, rgba(255,255,255,.95), transparent),
+      radial-gradient(2px 2px at 12px 96px, rgba(255,220,240,.95), transparent),
+      radial-gradient(1px 1px at 72px 96px, rgba(255,255,255,.9), transparent);
+    background-size: 110px 110px;
+    animation: farDrift 90s linear infinite, farTwinkle 7s ease-in-out infinite;
+  }
+  @keyframes farDrift {
+    from { transform: translate3d(0, 0, 0); }
+    to   { transform: translate3d(-110px, -110px, 0); }
+  }
+  @keyframes farTwinkle {
+    0%, 100% { opacity: .95; }
+    50%      { opacity: .68; }
+  }
+
+  /* 中星层：带光晕的亮星，明显闪烁 */
+  .letter-screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image:
+      radial-gradient(circle 4px   at 26px 38px, rgba(255,255,255,1), rgba(255,140,190,.45) 46%, transparent 72%),
+      radial-gradient(circle 3.4px at 96px 14px, rgba(255,255,255,1), rgba(255,160,203,.4) 46%, transparent 72%),
+      radial-gradient(circle 3.8px at 132px 62px, rgba(255,255,255,1), rgba(255,140,190,.42) 46%, transparent 72%),
+      radial-gradient(circle 3.4px at 54px 104px, rgba(255,255,255,1), rgba(255,168,208,.38) 46%, transparent 72%),
+      radial-gradient(circle 4px   at 108px 128px, rgba(255,255,255,1), rgba(255,145,193,.42) 46%, transparent 72%),
+      radial-gradient(circle 3.4px at 12px 140px, rgba(255,255,255,1), rgba(255,175,210,.38) 46%, transparent 72%);
+    background-size: 150px 150px;
+    animation: midTwinkle 4.5s ease-in-out infinite;
+  }
+  @keyframes midTwinkle {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: .42; }
+  }
+
+  /* 蓝紫星云光斑：给舞台打光 */
+  .nebula {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+    filter: blur(46px);
+    opacity: .5;
+    animation: nebulaBreath 12s ease-in-out infinite;
+  }
+  .nebula.n1 { width: 64vw; height: 54vw; left: -16vw; top: -8vh;   background: radial-gradient(circle, rgba(255,255,255,.55), rgba(255,255,255,0) 70%); }
+  .nebula.n2 { width: 56vw; height: 48vw; right: -18vw; top: 22vh;  background: radial-gradient(circle, rgba(255,208,150,.42), rgba(255,208,150,0) 70%); animation-delay: 3s; }
+  .nebula.n3 { width: 72vw; height: 46vw; left: 6vw; bottom: -12vh; background: radial-gradient(circle, rgba(255,150,200,.32), rgba(255,150,200,0) 70%); animation-delay: 6s; }
+  @keyframes nebulaBreath {
+    0%, 100% { opacity: .38; transform: scale(1); }
+    50%      { opacity: .6;  transform: scale(1.08); }
+  }
+
+  /* 大星：像素风五角星 / 十字星，边缘硬朗 */
+  .star {
+    position: absolute;
+    pointer-events: none;
+    z-index: 0;
+    background: #ffffff;
+    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+    animation: starTwinkle 3.4s ease-in-out infinite;
+  }
+  .star.gold { background: #fff1c9; }
+  .star.cross {
+    clip-path: none;
+    background:
+      linear-gradient(#fff, #fff) center / 2px 100% no-repeat,
+      linear-gradient(#fff, #fff) center / 100% 2px no-repeat;
+    animation-name: crossTwinkle;
+  }
+  .star.cross.gold {
+    background:
+      linear-gradient(#fff1c9, #fff1c9) center / 2px 100% no-repeat,
+      linear-gradient(#fff1c9, #fff1c9) center / 100% 2px no-repeat;
+  }
+  .star.s1  { width: 15px; height: 15px; top: 8%;   left: 10%;  animation-delay: .1s; }
+  .star.s2  { width: 10px; height: 10px; top: 16%;  right: 14%; animation-delay: 1.2s; }
+  .star.s3  { width: 13px; height: 13px; top: 34%;  left: 6%;   animation-delay: 2.1s; }
+  .star.s4  { width: 17px; height: 17px; top: 44%;  right: 6%;  animation-delay: .6s; }
+  .star.s5  { width: 9px;  height: 9px;  top: 58%;  left: 18%;  animation-delay: 1.7s; }
+  .star.s6  { width: 14px; height: 14px; bottom: 20%; right: 16%; animation-delay: 2.6s; }
+  .star.s7  { width: 11px; height: 11px; bottom: 8%;  left: 30%; animation-delay: 3.1s; }
+  .star.s8  { width: 8px;  height: 8px;  top: 25%;  left: 42%;  animation-delay: .9s; }
+  .star.s9  { width: 12px; height: 12px; top: 62%;  right: 34%; animation-delay: 2.4s; }
+  .star.s10 { width: 16px; height: 16px; top: 5%;   right: 36%; animation-delay: 1.4s; }
+  @keyframes starTwinkle {
+    0%, 100% { opacity: .5; transform: scale(.82) rotate(0deg); }
+    50%      { opacity: 1;  transform: scale(1.1) rotate(8deg); }
+  }
+  @keyframes crossTwinkle {
+    0%, 100% { opacity: .45; transform: scale(.8); }
+    50%      { opacity: 1;  transform: scale(1.15); }
+  }
+
+  /* 星芒射线：少量长细光线，偶尔闪一下 */
+  .ray {
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+    height: 1px;
+    width: 130px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.85), transparent);
+    opacity: .35;
+    animation: rayBlink 6s ease-in-out infinite;
+  }
+  .ray.r1 { top: 12%; left: 6%; transform: rotate(-18deg); animation-delay: .4s; }
+  .ray.r2 { top: 46%; right: 2%; transform: rotate(14deg); animation-delay: 2.2s; }
+  .ray.r3 { bottom: 14%; left: 22%; transform: rotate(-6deg); animation-delay: 4.1s; }
+  @keyframes rayBlink {
+    0%, 100% { opacity: .12; transform: scaleX(.6) rotate(var(--r, 0deg)); }
+    50%      { opacity: .7; }
+  }
+
+  /* 信封舞台：保持位置，换 drop-shadow 适配星空 */
+  .envelope-stage {
+    grid-area: 1 / 1;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    cursor: pointer;
+    transition: opacity .4s ease, transform .4s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .envelope-stage[hidden] { display: none; }
+  .envelope-stage.is-out {
+    opacity: 0;
+    transform: scale(.96);
+    pointer-events: none;
+  }
+  .envelope-img {
+    width: clamp(190px, 58vw, 250px);
+    height: auto;
+    display: block;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 12px 18px rgba(190, 110, 150, .35));
+  }
+  .envelope-stage.no-img .envelope-img { display: none; }
+  .envelope-stage.no-img::before {
+    content: "✉";
+    font-size: 72px;
+    line-height: 1;
+    color: #ffffff;
+  }
+
+  /* 星光蛋糕舞台：不要卡片，蛋糕直接浮在星空里；信封未点开前不占点击 */
+  .letter-stage {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .65s ease, opacity .4s ease;
+  }
+  .letter-screen.is-open .letter-stage {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .letter-screen.is-reading .letter-stage {
+    cursor: default;
+  }
+  .cake-canvas {
+    display: block;
+    width: min(76vw, 300px);
+    max-height: 42dvh;
+    aspect-ratio: 250 / 196;
+    pointer-events: none;
+  }
+
+  /* 文字：放大后的白字 + 粉色柔光，无卡片、无底板 */
+  .letter-copy {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 7%;
+    z-index: 3;
+    padding: 0 16px;
+    text-align: center;
+    pointer-events: none;
+    color: #ffffff;
+    font-family: var(--px);
+    font-weight: 400;
+    -webkit-font-smoothing: auto;
+    -moz-osx-font-smoothing: unset;
+    overflow-wrap: break-word;
+    /* 粉色柔光 + 一层很轻的暗影，保证浅粉底上可读 */
+    text-shadow:
+      0 0 14px rgba(255, 140, 190, .6),
+      0 0 30px rgba(255, 120, 170, .35),
+      0 1px 2px rgba(120, 40, 80, .28);
+  }
+
+  /* 阅读态：文字在上、蛋糕在下，整组上下居中，中间隔两行文字 */
+  .letter-screen.is-reading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(72px, 21vw, 100px);
+  }
+  .letter-screen.is-reading .letter-copy {
+    position: static;
+    order: -1;
+    width: 86vw;
+    max-width: 86vw;
+    margin: 0 auto;
+  }
+  .letter-screen.is-reading .letter-stage {
+    position: static;
+    inset: auto;
+    transform: none;
+  }
+  .letter-title {
+    margin: 0 0 14px;
+    font-size: clamp(36px, 10vw, 52px);
+    font-weight: 700;
+    line-height: 1.45;
+    letter-spacing: .1em;
+    color: #ffffff;
+    opacity: 0;
+    transition: opacity .35s ease;
+  }
+  .letter-title.is-on { opacity: 1; }
+  .letter-line {
+    position: relative;
+    font-size: clamp(20px, 5.6vw, 28px);
+    line-height: 1.9;
+    letter-spacing: .05em;
+    color: #ffffff;
+    opacity: 0;
+    transition: opacity .25s ease;
+  }
+  .letter-line.is-on { opacity: 1; }
+  .letter-line .ghost { visibility: hidden; }
+  .letter-line .typed {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+  }
+
+  /* 小屏：只收紧标题下边距，字号仍按 clamp 规则，保证一屏放下 */
+  @media (max-width: 360px), (max-height: 640px) {
+    .letter-title { margin-bottom: 10px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .letter-stage,
+    .cake-canvas,
+    .letter-copy,
+    .letter-line,
+    .letter-title { transition: none; }
+  }
+
+  /* ================= 音乐按钮 ================= */
+  .music-btn {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 16px);
+    right: 16px;
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    z-index: 6;
+    color: #d97b9c;
+    /* 淡淡的粉色小圆钮，不抢画面 */
+    background: rgba(255, 231, 240, .76);
+    box-shadow: 0 6px 16px -10px rgba(196, 104, 133, .75), inset 0 0 0 1px rgba(255, 255, 255, .85);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    transition: transform .18s ease, background .2s ease;
+  }
+  .music-btn:active { transform: scale(.92); }
+  .music-btn svg { width: 17px; height: 17px; }
+  /* 播放中：外圈柔光呼吸；静音中：只显示斜线图标 */
+  .music-btn .ico-off { display: none; }
+  .music-btn:not(.playing) .ico-on { display: none; }
+  .music-btn:not(.playing) .ico-off { display: block; }
+  .music-btn.playing::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    border-radius: 50%;
+    border: 1px solid rgba(240, 120, 155, .5);
+    animation: ring 2.2s ease-out infinite;
+  }
+  @keyframes ring {
+    0%   { transform: scale(.85); opacity: .9; }
+    100% { transform: scale(1.35); opacity: 0; }
+  }
+</style>
+<link rel="stylesheet" href="assets/css/party.css">
+<link rel="stylesheet" href="assets/css/park-shell.css">
+</head>
+<body>
+  <!-- ===== 公共外壳：本流程只正向推进，不提供返回 ===== -->
+
+  <!-- 背景柔光 -->
+  <div class="glow g1"></div>
+  <div class="glow g2"></div>
+  <div class="glow g3"></div>
+
+  <!-- 第一屏：一封信（与后面的时钟同页串成两屏，不跳转） -->
+  <section class="book-screen" id="bookScreen">
+    <div class="book-card" id="bookCard">
+      <p class="book-eyebrow">Happy Birthday</p>
+      <h1 class="book-title">给署名的一封信</h1>
+      <div class="book-line"></div>
+      <p class="book-words">天天开心</p>
+      <p class="book-hint" id="bookHint">打开它，今晚的派对就开始了</p>
+      <div class="book-actions">
+        <button class="book-btn ghost" id="laterBtn" type="button">再想想</button>
+        <button class="book-btn solid" id="openBtn" type="button" disabled aria-disabled="true">打开它</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 白光：只在第 1 关出现一次 -->
+  <div class="flash" id="flash" aria-hidden="true"></div>
+
+  <!-- 生日时钟开场：上方四季图 + 下方奶油圆钟，拖满一圈进入相册 -->
+  <div class="clock-intro" id="clockIntro" aria-label="生日时钟开场">
+    <div class="clock-wrap">
+      <!-- 四季图：图片放在 levels/invite/assets/，换图时改文件名即可 -->
+      <figure class="season-stage">
+        <div class="season-img active" data-season="spring">
+          <img src="levels/invite/assets/春.png" alt="春日樱花" onload="this.parentNode.classList.add('has-img')" onerror="this.parentNode.classList.add('no-img')">
+          <span class="season-label">春 · 樱花枝</span>
+        </div>
+        <div class="season-img" data-season="summer">
+          <img src="levels/invite/assets/夏.png" alt="夏日荷花" onload="this.parentNode.classList.add('has-img')" onerror="this.parentNode.classList.add('no-img')">
+          <span class="season-label">夏 · 荷花</span>
+        </div>
+        <div class="season-img" data-season="autumn">
+          <img src="levels/invite/assets/秋.png" alt="秋日落叶" onload="this.parentNode.classList.add('has-img')" onerror="this.parentNode.classList.add('no-img')">
+          <span class="season-label">秋 · 落叶</span>
+        </div>
+        <div class="season-img" data-season="winter">
+          <img src="levels/invite/assets/冬.png" alt="冬日雪人" onload="this.parentNode.classList.add('has-img')" onerror="this.parentNode.classList.add('no-img')">
+          <span class="season-label">冬 · 雪人</span>
+        </div>
+      </figure>
+
+      <svg class="clock-dial" id="clockDial" viewBox="0 0 200 200" role="img" aria-label="按住表盘拖动指针，转满一圈">
+        <defs>
+          <radialGradient id="clockFace" cx="50%" cy="36%" r="72%">
+            <stop offset="0%" stop-color="#fffdf8"/>
+            <stop offset="62%" stop-color="#fff5ef"/>
+            <stop offset="100%" stop-color="#ffe7ef"/>
+          </radialGradient>
+          <linearGradient id="clockPink" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0%" stop-color="#e88fae"/>
+            <stop offset="60%" stop-color="#f2aac2"/>
+            <stop offset="100%" stop-color="#f9c6d6"/>
+          </linearGradient>
+        </defs>
+        <!-- 奶油表盘 -->
+        <circle cx="100" cy="100" r="94" fill="url(#clockFace)" stroke="rgba(247,182,203,.78)" stroke-width="2"/>
+        <!-- 外圈进度环：拖动时逐渐闭合 -->
+        <circle cx="100" cy="100" r="87" fill="none" stroke="rgba(247,182,203,.26)" stroke-width="4"/>
+        <circle id="ringBar" cx="100" cy="100" r="87" fill="none" stroke="#f2aac2" stroke-width="4"
+                stroke-linecap="round" transform="rotate(-90 100 100)"/>
+        <!-- 粉色刻度 -->
+        <g stroke="#f2aac2" stroke-width="2.2" stroke-linecap="round">
+          <line x1="100" y1="22" x2="100" y2="31" transform="rotate(30 100 100)"/>
+          <line x1="100" y1="22" x2="100" y2="31" transform="rotate(60 100 100)"/>
+          <line x1="100" y1="22" x2="100" y2="31" transform="rotate(120 100 100)"/>
+          <line x1="100" y1="22" x2="100" y2="31" transform="rotate(150 100 100)"/>
+          <line x1="100" y1="22" x2="100" y2="31" transform="rotate(210 100 100)"/>
+          <line x1="100" y1="22" x2="100" y2="31" transform="rotate(240 100 100)"/>
+          <line x1="100" y1="22" x2="100" y2="31" transform="rotate(300 100 100)"/>
+          <line x1="100" y1="22" x2="100" y2="31" transform="rotate(330 100 100)"/>
+        </g>
+        <!-- 金色主刻度：12 / 3 / 6 / 9 点 -->
+        <g stroke="#d9b26a" stroke-width="3" stroke-linecap="round">
+          <line x1="100" y1="19" x2="100" y2="34"/>
+          <line x1="100" y1="19" x2="100" y2="34" transform="rotate(90 100 100)"/>
+          <line x1="100" y1="19" x2="100" y2="34" transform="rotate(180 100 100)"/>
+          <line x1="100" y1="19" x2="100" y2="34" transform="rotate(270 100 100)"/>
+        </g>
+        <!-- 指针：分针（细长粉）+ 时针（短粗深粉）+ 金色轴心，均绕圆心旋转 -->
+        <g id="minuteHand" class="clock-hand">
+          <line x1="100" y1="106" x2="100" y2="32" stroke="url(#clockPink)" stroke-width="3" stroke-linecap="round"/>
+        </g>
+        <g id="hourHand" class="clock-hand">
+          <line x1="100" y1="104" x2="100" y2="68" stroke="#dd6f96" stroke-width="6" stroke-linecap="round"/>
+        </g>
+        <!-- 轴心：金色小圆帽，不跟随旋转 -->
+        <circle cx="100" cy="100" r="6" fill="#d9b26a"/>
+        <circle cx="100" cy="100" r="2.2" fill="#fffdf8"/>
+      </svg>
+      <p class="clock-tip" id="clockTip">第 1 圈 · 春天 · 还剩 100%</p>
+    </div>
+  </div>
+
+  <!-- 第三屏：信件（信封 → 星光蛋糕 → 点击显示名字） -->
+  <section class="letter-screen" id="letterScreen" aria-label="一封信">
+    <!-- 星空层：远/中星由 CSS 生成，这里是星云、大星、星芒 -->
+    <span class="nebula n1" aria-hidden="true"></span>
+    <span class="nebula n2" aria-hidden="true"></span>
+    <span class="nebula n3" aria-hidden="true"></span>
+    <span class="star s1" aria-hidden="true"></span>
+    <span class="star s2 cross" aria-hidden="true"></span>
+    <span class="star s3" aria-hidden="true"></span>
+    <span class="star s4 cross gold" aria-hidden="true"></span>
+    <span class="star s5" aria-hidden="true"></span>
+    <span class="star s6 gold" aria-hidden="true"></span>
+    <span class="star s7 cross" aria-hidden="true"></span>
+    <span class="star s8" aria-hidden="true"></span>
+    <span class="star s9 cross" aria-hidden="true"></span>
+    <span class="star s10 gold" aria-hidden="true"></span>
+    <span class="ray r1" aria-hidden="true"></span>
+    <span class="ray r2" aria-hidden="true"></span>
+    <span class="ray r3" aria-hidden="true"></span>
+
+    <div class="envelope-stage" id="envelopeStage" role="button" tabindex="0" aria-label="点开这封信">
+      <img class="envelope-img" src="levels/invite/assets/envelope.png" alt="信封" onload="this.parentNode.classList.add('has-img')" onerror="this.parentNode.classList.add('no-img')">
+    </div>
+
+    <!-- 星光蛋糕：没有卡片，直接浮在星空上，点击后显示名字 -->
+    <div class="letter-stage" id="letterStage" role="button" tabindex="0" aria-label="星光蛋糕，轻触展开">
+      <canvas class="cake-canvas" id="cakeCanvas" aria-hidden="true"></canvas>
+    </div>
+
+    <!-- 名字与正文：纯白像素字，浮在星空上，无卡片无底板 -->
+    <div class="letter-copy" id="letterCopy" aria-label="给署名的信">
+      <h2 class="letter-title" id="letterTitle">幸运的署名：</h2>
+      <p class="letter-line"><span class="ghost" aria-hidden="true">春来，夏至，</span><span class="typed"></span></p>
+      <p class="letter-line"><span class="ghost" aria-hidden="true">秋去，冬临，四季轮转。</span><span class="typed"></span></p>
+      <p class="letter-line"><span class="ghost" aria-hidden="true">时间为你添了一抹新的色彩，</span><span class="typed"></span></p>
+      <p class="letter-line"><span class="ghost" aria-hidden="true">你的梦想与笑容一样耀眼。</span><span class="typed"></span></p>
+      <p class="letter-line"><span class="ghost" aria-hidden="true">在今天这个特殊的日子</span><span class="typed"></span></p>
+      <p class="letter-line"><span class="ghost" aria-hidden="true">轮到你接收这份心意。</span><span class="typed"></span></p>
+    </div>
+  </section>
+
+  <!-- 音乐开关 -->
+  <button class="music-btn" id="musicBtn" aria-label="背景音乐开关" aria-pressed="false">
+    <!-- 播放中：音符 -->
+    <svg class="ico-on" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M9.5 17.4V6.5l8.6-1.7v10.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="7" cy="17.6" r="2.5" fill="currentColor"/>
+      <circle cx="15.6" cy="15.4" r="2.5" fill="currentColor"/>
+    </svg>
+    <!-- 静音：音符 + 斜线 -->
+    <svg class="ico-off" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M9.5 17.4V6.5l8.6-1.7v10.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
+      <circle cx="7" cy="17.6" r="2.5" fill="currentColor" opacity=".55"/>
+      <circle cx="15.6" cy="15.4" r="2.5" fill="currentColor" opacity=".55"/>
+      <path d="M4 3.5l16 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+  </button>
+
+  <!-- 背景音乐：5 个页面共用同一首，跳页后接着往下放 -->
+  <audio id="bgm" src="assets/audio/record.mp3" loop preload="auto"></audio>
+  <script src="assets/js/bgm.js"></script>
+
+<script>
+/* =========================================================
+   1. 音乐控制
+   浏览器禁止无交互自动播放：先尝试播放，失败则在用户第一次
+   触摸屏幕时自动接上；右上角按钮随时可静音 / 恢复。
+   ========================================================= */
+/* 背景音乐：跨页续播逻辑统一在 assets/js/bgm.js */
+
+/* =========================================================
+   2. 生日时钟开场（四季拖拽版）
+   流程：四季图 + 表盘静置 → 按住表盘拖动指针 → 外圈进度环填充、
+        上方四季图随角度淡入切换 → 累计 330° 判定通过
+        → 时钟淡出 → 直接进入第二关相册（没有中间页）
+   · 指针只动 transform: rotate()；四季图与淡出只动 opacity
+   · 没有跳过入口：必须拖满一整圈
+   · prefers-reduced-motion：不做拖拽要求，直接进入相册
+   ========================================================= */
+const clockIntro = document.getElementById('clockIntro');
+const clockDial = document.getElementById('clockDial');
+const minuteHand = document.getElementById('minuteHand');
+const hourHand = document.getElementById('hourHand');
+const clockTip = document.getElementById('clockTip');
+const ringBar = document.getElementById('ringBar');
+const seasonEls = Array.prototype.slice.call(document.querySelectorAll('.season-img'));
+
+const LAPS = 5;                             // 需要拖满 5 圈
+const TARGET_DEG = LAPS * 360;              // 累计转角判定阈值：1800°
+const NEXT_URL = '滚动相片.html';     // 信看完了才进相册
+const RING_LEN = ringBar ? ringBar.getTotalLength() : 0;
+const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
+const SEASON_CN = { spring: '春天', summer: '夏天', autumn: '秋天', winter: '冬天' };
+
+if (ringBar) {
+  ringBar.style.strokeDasharray = RING_LEN + ' ' + RING_LEN;
+  ringBar.style.strokeDashoffset = RING_LEN;    // 初始为空
+}
+
+const prefersReduced = window.matchMedia &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+let introDone = false;
+let totalDeg = 0;                           // 累计转角，可正可负
+let currentSeason = 'spring';
+
+/* 圈数 → 季节：第 1 圈春、第 2 圈夏、第 3 圈秋、第 4 圈冬、第 5 圈仍是冬 */
+function seasonOf(deg) {
+  const lap = Math.min(LAPS - 1, Math.floor(Math.abs(deg) / 360));
+  return SEASONS[Math.min(3, lap)];
+}
+
+/* 切换上方四季图（只动 opacity） */
+function applySeason(deg) {
+  const s = seasonOf(deg);
+  if (s === currentSeason) return;
+  currentSeason = s;
+  seasonEls.forEach(function (el) {
+    el.classList.toggle('active', el.getAttribute('data-season') === s);
+  });
+}
+
+/* 进度环：随累计角度填充 */
+function renderProgress() {
+  if (!ringBar || !RING_LEN) return;
+  const p = Math.min(1, Math.abs(totalDeg) / TARGET_DEG);
+  ringBar.style.strokeDashoffset = (RING_LEN * (1 - p)).toFixed(2);
+}
+
+/* 两根针同步：分针跟转角，时针 = 转角 / 12（真实钟表比例） */
+function moveHands(deg) {
+  if (minuteHand) minuteHand.style.transform = 'rotate(' + deg.toFixed(1) + 'deg)';
+  if (hourHand) hourHand.style.transform = 'rotate(' + (deg / 12).toFixed(2) + 'deg)';
+}
+
+/* 提示文案：第 X 圈 · 当前季节 · 还剩百分之几 */
+function renderTip() {
+  if (!clockTip) return;
+  const pct = Math.min(100, Math.round(Math.abs(totalDeg) / TARGET_DEG * 100));
+  const lap = Math.min(LAPS, Math.floor(Math.abs(totalDeg) / 360) + 1);
+  clockTip.textContent = '第 ' + lap + ' 圈 · ' + SEASON_CN[currentSeason] + ' · 还剩 ' + (100 - pct) + '%';
+}
+
+/* 结束开场：时钟淡出后进入信件屏（不直接跳相册） */
+function finishIntro() {
+  if (introDone) return;
+  introDone = true;
+  if (clockIntro) {
+    clockIntro.classList.add('is-out');
+    clockIntro.setAttribute('aria-hidden', 'true');
+  }
+  window.setTimeout(function () {
+    if (clockIntro) clockIntro.hidden = true;
+    if (letterScreen) letterScreen.classList.add('is-visible');
+  }, prefersReduced ? 0 : 460);
+}
+
+/* 拖拽拨钟：以表盘圆心为原点，atan2 求角；
+   单次增量归一化到 ±180° 再累加，跨过 12 点时指针不会跳变 */
+function setupDialDrag() {
+  if (!clockDial) return;
+  let dragging = false;
+  let lastAngle = 0;
+
+  function angleOf(e) {
+    const r = clockDial.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    return Math.atan2(e.clientY - cy, e.clientX - cx) * 180 / Math.PI + 90;
+  }
+
+  function endDrag() {
+    dragging = false;
+    clockDial.classList.remove('is-dragging');
+  }
+
+  clockDial.addEventListener('pointerdown', function (e) {
+    if (introDone) return;
+    dragging = true;
+    lastAngle = angleOf(e);
+    clockDial.classList.add('is-dragging');
+    if (clockDial.setPointerCapture) clockDial.setPointerCapture(e.pointerId);
+    e.preventDefault();                      // 手机上不触发页面滚动/长按菜单
+  });
+
+  clockDial.addEventListener('pointermove', function (e) {
+    if (!dragging || introDone) return;
+    e.preventDefault();
+    const now = angleOf(e);
+    let delta = now - lastAngle;
+    if (delta > 180) delta -= 360;
+    if (delta < -180) delta += 360;
+    lastAngle = now;
+    totalDeg += delta;
+    moveHands(totalDeg);
+    applySeason(totalDeg);
+    renderProgress();
+    renderTip();
+    if (Math.abs(totalDeg) >= TARGET_DEG) {
+      endDrag();
+      finishIntro();
+    }
+  });
+
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+}
+
+applySeason(0);
+renderTip();
+setupDialDrag();
+
+/* =========================================================
+   3. 第一屏：一封信 →「再想想」软拒绝 →「打开它」白光 → 同页切到时钟
+   · 书和时钟是同一个文件里的两屏，中间没有任何按钮页
+   · 白光只在第 1 关闪一次；全程不跳转
+   ========================================================= */
+const bookScreen = document.getElementById('bookScreen');
+const bookCard = document.getElementById('bookCard');
+const bookHint = document.getElementById('bookHint');
+const openBtn = document.getElementById('openBtn');
+const laterBtn = document.getElementById('laterBtn');
+const flash = document.getElementById('flash');
+
+/* 三句犹豫文案：第 1/2/3 次点「再想想」依次逐字打出 */
+const HINTS = [
+  '真的不打开看看吗？',
+  '里面只写了几句话……',
+  '好吧，其实挺想让你看到的'
+];
+const HINT_TYPE_MS = 70;                 /* 每个字 60–80ms */
+let laterCount = 0;
+let bookOpened = false;
+let typeTimer = null;
+let unlockTimer = null;
+
+function typeHint(text, onDone) {
+  clearInterval(typeTimer);
+  typeTimer = null;
+  bookHint.textContent = '';
+  let i = 0;
+  typeTimer = setInterval(function () {
+    i += 1;
+    bookHint.textContent = text.slice(0, i);
+    if (i >= text.length) {
+      clearInterval(typeTimer);
+      typeTimer = null;
+      if (onDone) onDone();
+    }
+  }, HINT_TYPE_MS);
+}
+
+function unlockOpen() {
+  if (!openBtn.disabled) return;
+  openBtn.disabled = false;
+  openBtn.setAttribute('aria-disabled', 'false');
+  openBtn.classList.add('is-eager');
+}
+
+/* 再想想：书轻晃 0.38s + 逐字换一句犹豫文案；
+   第三句全部打完约 0.3s 后，才解锁「打开它」 */
+laterBtn.addEventListener('click', function () {
+  laterCount = Math.min(laterCount + 1, HINTS.length);
+  bookCard.classList.remove('is-shake');
+  void bookCard.offsetWidth;               /* 重排一次，让晃动可以重复播放 */
+  bookCard.classList.add('is-shake');
+
+  /* 快速连点：作废上一次的解锁延时，只认最新一次打字 */
+  clearTimeout(unlockTimer);
+  unlockTimer = null;
+
+  typeHint(HINTS[laterCount - 1], function () {
+    if (laterCount >= HINTS.length) {
+      unlockTimer = setTimeout(unlockOpen, 300);
+    }
+  });
+});
+
+/* 打开它：未解锁时无反应；解锁后白光 → 书淡出、时钟原地淡入
+   背景音乐由 assets/js/bgm.js 续播（唱针已开启时本页自动接着放，
+   若被浏览器拦截，本次点击会作为首次手势补播） */
+openBtn.addEventListener('click', function () {
+  if (openBtn.disabled || bookOpened) return;
+  bookOpened = true;
+  openBook();
+});
+
+function openBook() {
+  flash.classList.add('is-on');            /* 白光只闪这一次 */
+  window.setTimeout(function () {
+    bookScreen.classList.add('is-out');
+    clockIntro.classList.add('is-visible');
+  }, prefersReduced ? 0 : 220);
+  window.setTimeout(function () {
+    flash.classList.remove('is-on');
+    bookScreen.hidden = true;
+  }, prefersReduced ? 120 : 560);
+}
+
+/* ================= 信件屏：星光蛋糕 → 点击显示名字 → 逐字正文 ================= */
+const letterScreen = document.getElementById('letterScreen');
+const envelopeStage = document.getElementById('envelopeStage');
+const letterStage = document.getElementById('letterStage');
+const letterTitle = document.getElementById('letterTitle');
+const letterLines = Array.prototype.slice.call(document.querySelectorAll('.letter-line'));
+const TYPE_MS = 200;      // 每字间隔 200ms
+const LINE_PAUSE = 800;   // 行与行之间停顿
+const END_PAUSE = 1400;   // 全文结束后停留 1.4s，再自动进入相册
+
+let letterOpened = false;
+let typingStarted = false;
+let readingStarted = false;
+
+/* ===== 键盘打字音效（WebAudio 合成，无需外部音频文件）===== */
+let audioCtx = null;
+
+/* 必须在用户手势里创建 / 恢复 AudioContext，兼容手机静音与自动播放限制 */
+function ensureAudio() {
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (err) { /* 不支持就静默跳过，不影响出字 */ }
+}
+
+/* 一声短促的“嗒”：音量约 0.3，随机 0.9–1.15 倍速避免机械感 */
+function playKeyClick() {
+  if (!audioCtx) return;
+  try {
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(1150 + Math.random() * 650, t);
+    osc.playbackRate.setValueAtTime(0.9 + Math.random() * 0.25, t);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.3, t + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.055);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + 0.07);
+  } catch (err) { /* 静音兼容：任何音频异常都不打断文字 */ }
+}
+
+/* ===== 星光蛋糕：粒子汇聚 → 静止微闪（点击后保留在页面上） ===== */
+const cakeCanvas = document.getElementById('cakeCanvas');
+const cakeCtx = cakeCanvas ? cakeCanvas.getContext('2d') : null;
+let cakeParts = [];
+let cakeRAF = 0;
+let cakePhase = 'off';
+let cakeStart = 0;
+let cakeW = 0, cakeH = 0, cakeGlow = null;
+
+/* 三层可爱奶油蛋糕 + 三根细蜡烛的粒子目标点（坐标基于画布 CSS 尺寸）
+   造型：圆润三层、层间奶油花边、樱桃/蝴蝶结/糖珠点缀，奶油白 + 樱花粉 + 暖金 */
+function buildCakeParts(w, h) {
+  const parts = [];
+  const cx = w / 2;
+  const baseY = h * 0.84;
+  const t1 = { w: w * 0.78, h: h * 0.19 };   // 底层：樱花粉
+  const t2 = { w: w * 0.58, h: h * 0.17 };   // 中层：浅粉
+  const t3 = { w: w * 0.38, h: h * 0.15 };   // 顶层：奶油白
+  t1.bottom = baseY;
+  t2.bottom = baseY - t1.h;
+  t3.bottom = t2.bottom - t2.h;
+
+  function tier(t, body, rim, n) {
+    for (let i = 0; i < n; i++) {
+      const k = Math.random();
+      /* 侧壁鼓一点，轮廓更圆润 */
+      const half = t.w / 2 * (0.88 + 0.12 * Math.sin(Math.PI * k));
+      const x = cx + (Math.random() * 2 - 1) * half;
+      const edge = Math.abs(x - cx) / half;
+      parts.push({
+        tx: x, ty: t.bottom - k * t.h,
+        color: edge > 0.88 ? rim : body,
+        size: edge > 0.88 ? 1.5 + Math.random() : 1.15 + Math.random() * 1.0
+      });
+    }
+    /* 层顶亮边：让三层轮廓一眼分得清 */
+    const nRim = 22;
+    for (let i = 0; i < nRim; i++) {
+      const u = i / (nRim - 1) * 2 - 1;
+      parts.push({
+        tx: cx + u * t.w * 0.49,
+        ty: t.bottom - t.h - Math.cos(u * Math.PI / 2) * 2.2,
+        color: rim, size: 1.5 + Math.random() * 1.1
+      });
+    }
+    /* 左右侧壁亮边 */
+    for (let i = 0; i < 14; i++) {
+      const k = Math.random();
+      const half = t.w / 2 * (0.92 + 0.08 * Math.sin(Math.PI * k));
+      const side = Math.random() < 0.5 ? -1 : 1;
+      parts.push({
+        tx: cx + side * half * 0.97,
+        ty: t.bottom - k * t.h,
+        color: rim, size: 1.3 + Math.random() * 1
+      });
+    }
+  }
+  tier(t1, '#ff6fa5', '#ffd3e4', 150);
+  tier(t2, '#ffaac7', '#ffe9f2', 105);
+  tier(t3, '#fff3e2', '#fff9ef', 70);
+
+  /* 层间奶油花边：每一层上沿垂下一圈小圆边 */
+  function frill(seamY, width) {
+    const n = 40;
+    for (let i = 0; i < n; i++) {
+      const u = i / (n - 1);
+      const x = cx + (u * 2 - 1) * width * 0.5;
+      const bump = Math.abs(Math.sin(u * Math.PI * 4));   // 4 个小圆弧
+      parts.push({
+        tx: x,
+        ty: seamY + bump * 3.4,
+        color: i % 4 === 0 ? '#ffd9e6' : '#fff6ea',
+        size: 1.2 + Math.random() * .9
+      });
+    }
+  }
+  frill(t2.bottom, t2.w * 1.04);
+  frill(t3.bottom, t3.w * 1.06);
+
+  /* 盘沿的暖光点：一圈椭圆，托住蛋糕底部 */
+  for (let i = 0; i < 34; i++) {
+    const a = i / 34 * Math.PI * 2;
+    parts.push({
+      tx: cx + Math.cos(a) * t1.w * 0.58,
+      ty: baseY + 4 + Math.sin(a) * 3.5,
+      color: '#ffd9a5', size: 1 + Math.random() * .9
+    });
+  }
+
+  /* 金糖珠 */
+  for (let i = 0; i < 12; i++) {
+    const t = [t1, t2, t3][(Math.random() * 3) | 0];
+    const k = 0.15 + Math.random() * 0.7;
+    parts.push({
+      tx: cx + (Math.random() * 2 - 1) * t.w * 0.40,
+      ty: t.bottom - k * t.h,
+      color: '#ffd98a', size: 1.4 + Math.random() * 1.1
+    });
+  }
+
+  /* 可爱点缀：小蝴蝶结 / 樱桃 / 糖果点（星星点组成的小团） */
+  function blob(x, y, color, r, n) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const rr = Math.sqrt(Math.random()) * r;
+      parts.push({
+        tx: x + Math.cos(a) * rr, ty: y + Math.sin(a) * rr,
+        color: color, size: 1.2 + Math.random() * .8
+      });
+    }
+  }
+  const bowY = t3.bottom - t3.h * 0.52;
+  blob(cx - t3.w * 0.16, bowY, '#ff8fb8', 3.4, 10);   // 蝴蝶结左瓣
+  blob(cx + t3.w * 0.16, bowY, '#ff8fb8', 3.4, 10);   // 蝴蝶结右瓣
+  blob(cx, bowY, '#ffd98a', 1.8, 5);                  // 结心
+  const cherryY = t2.bottom - t2.h * 0.45;
+  blob(cx - t2.w * 0.34, cherryY, '#ff4d78', 2.8, 12); // 樱桃
+  blob(cx + t2.w * 0.34, cherryY, '#ff4d78', 2.8, 12);
+  const candyY = t1.bottom - t1.h * 0.34;
+  blob(cx - t1.w * 0.12, candyY, '#ffd98a', 2.2, 7);  // 糖果点
+  blob(cx + t1.w * 0.12, candyY, '#fff0c8', 2.2, 7);
+
+  /* 三根细蜡烛 + 小而暖黄的火苗 */
+  const topY = t3.bottom - t3.h;
+  const candleH = h * 0.10;
+  [-1, 0, 1].forEach(function (i) {
+    const x = cx + i * w * 0.085;
+    for (let k = 0; k < 14; k++) {
+      parts.push({
+        tx: x + (Math.random() - 0.5) * 1.6,
+        ty: topY - Math.random() * candleH,
+        color: k % 4 === 0 ? '#ffc9dd' : '#fff6e2',
+        size: 0.9 + Math.random() * .6
+      });
+    }
+    for (let k = 0; k < 7; k++) {
+      parts.push({
+        tx: x + (Math.random() - 0.5) * 1.2,
+        ty: topY - candleH - Math.random() * h * 0.035,
+        color: Math.random() < 0.5 ? '#ffd36e' : '#fff0b8',
+        size: 0.9 + Math.random() * .8
+      });
+    }
+  });
+
+  return parts;
+}
+
+/* 初始化画布与粒子（每次卡片出现时调用） */
+function cakeInit() {
+  if (!cakeCtx) return;
+  const rect = cakeCanvas.getBoundingClientRect();
+  const w = Math.round(rect.width);
+  const h = Math.round(rect.height);
+  if (!w || !h) return;
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  cakeCanvas.width = Math.round(w * dpr);
+  cakeCanvas.height = Math.round(h * dpr);
+  cakeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cakeW = w; cakeH = h;
+
+  /* 蜡烛暖光：半径限制在画布内，边缘自然消失（不出现方形光块） */
+  const glowR = Math.min(w * 0.42, h * 0.44);
+  const glowCY = Math.min(h * 0.44, glowR);
+  cakeGlow = cakeCtx.createRadialGradient(w / 2, glowCY, 0, w / 2, glowCY, glowR);
+  cakeGlow.addColorStop(0, 'rgba(255,205,140,.30)');
+  cakeGlow.addColorStop(0.55, 'rgba(255,205,140,.12)');
+  cakeGlow.addColorStop(1, 'rgba(255,205,140,0)');
+
+  cakeParts = buildCakeParts(w, h).map(function (p) {
+    return {
+      x: Math.random() * w, y: Math.random() * h,
+      tx: p.tx, ty: p.ty, color: p.color, size: p.size,
+      vx: 0, vy: 0, a: 0,
+      delay: Math.random() * 620,
+      ph: Math.random() * Math.PI * 2,
+      k: 0.055 + Math.random() * 0.035
+    };
+  });
+  cakeStart = performance.now();
+  cakePhase = prefersReduced ? 'idle' : 'assemble';
+  if (prefersReduced) cakeParts.forEach(function (p) { p.x = p.tx; p.y = p.ty; p.a = 1; });
+  cancelAnimationFrame(cakeRAF);
+  cakeRAF = requestAnimationFrame(cakeLoop);
+}
+
+/* 每帧绘制：汇聚 → 静止微闪 → 散开 */
+function cakeLoop(now) {
+  if (!cakeCtx) return;
+  const t = now - cakeStart;
+  if (cakePhase === 'assemble' && t > 1600) cakePhase = 'idle';
+
+  cakeCtx.clearRect(0, 0, cakeW, cakeH);
+  cakeCtx.globalCompositeOperation = 'lighter';
+
+  if (cakeGlow) {
+    cakeCtx.globalAlpha = 1;
+    cakeCtx.fillStyle = cakeGlow;
+    cakeCtx.fillRect(0, 0, cakeW, cakeH);
+  }
+
+  const n = cakeParts.length;
+  for (let i = 0; i < n; i++) {
+    const p = cakeParts[i];
+    if (cakePhase === 'assemble') {
+      if (t < p.delay) continue;
+      p.x += (p.tx - p.x) * p.k;
+      p.y += (p.ty - p.y) * p.k;
+      p.a += (1 - p.a) * 0.06;
+    } else {
+      p.a += (1 - p.a) * 0.1;
+    }
+
+    const tw = cakePhase === 'idle' ? 0.72 + 0.28 * Math.sin(now * 0.0018 + p.ph) : 1;
+
+    /* 外层柔光 + 内层实点，做出发光粒子感 */
+    cakeCtx.globalAlpha = Math.max(0, p.a * tw * 0.3);
+    cakeCtx.fillStyle = p.color;
+    cakeCtx.beginPath();
+    cakeCtx.arc(p.x, p.y, p.size * 2.4, 0, 6.2832);
+    cakeCtx.fill();
+
+    cakeCtx.globalAlpha = Math.max(0, p.a * tw);
+    cakeCtx.beginPath();
+    cakeCtx.arc(p.x, p.y, p.size * 1.05, 0, 6.2832);
+    cakeCtx.fill();
+  }
+  cakeCtx.globalAlpha = 1;
+
+  cakeRAF = requestAnimationFrame(cakeLoop);
+}
+
+/* 点开信封：蛋糕在星空里汇聚成形 */
+function openEnvelope() {
+  if (letterOpened) return;
+  letterOpened = true;
+  envelopeStage.classList.add('is-out');
+  letterScreen.classList.add('is-open');
+  window.setTimeout(cakeInit, prefersReduced ? 0 : 120);
+  window.setTimeout(function () {
+    envelopeStage.hidden = true;
+  }, prefersReduced ? 0 : 420);
+}
+
+/* 点击蛋糕：蛋糕留在页面上，先显示名字，停留 1 秒后逐字打出正文 */
+function beginReading() {
+  if (!letterOpened || readingStarted) return;
+  readingStarted = true;
+  ensureAudio();                       /* 用户手势内初始化音频，兼容静音策略 */
+  letterScreen.classList.add('is-reading');
+  if (letterTitle) letterTitle.classList.add('is-on');
+  window.setTimeout(startTyping, prefersReduced ? 0 : 1000);
+}
+
+/* 单行逐字：ghost 保留排版，typed 逐步输出，换行不会跳动 */
+function typeLine(lineEl, done) {
+  const ghost = lineEl.querySelector('.ghost');
+  const typed = lineEl.querySelector('.typed');
+  const text = ghost ? ghost.textContent : '';
+  let i = 0;
+  lineEl.classList.add('is-on');
+  if (prefersReduced) {
+    typed.textContent = text;
+    done();
+    return;
+  }
+  (function step() {
+    if (i >= text.length) { done(); return; }
+    typed.textContent = text.slice(0, ++i);
+    playKeyClick();       /* 每个字一声键盘音 */
+    window.setTimeout(step, TYPE_MS);
+  })();
+}
+
+/* 六行顺序打完，停留 1.4s 后整页淡出并自动进入相册 */
+function startTyping() {
+  if (typingStarted) return;
+  typingStarted = true;
+  (function next(idx) {
+    if (idx >= letterLines.length) {
+      window.setTimeout(function () {
+        letterScreen.classList.add('is-leaving');
+        window.setTimeout(function () {
+          location.href = NEXT_URL;
+        }, prefersReduced ? 0 : 500);
+      }, END_PAUSE);
+      return;
+    }
+    typeLine(letterLines[idx], function () {
+      window.setTimeout(function () { next(idx + 1); }, prefersReduced ? 0 : LINE_PAUSE);
+    });
+  })(0);
+}
+
+envelopeStage.addEventListener('click', openEnvelope);
+envelopeStage.addEventListener('keydown', function (e) {
+  if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+    e.preventDefault();
+    openEnvelope();
+  }
+});
+letterStage.addEventListener('click', beginReading);
+letterStage.addEventListener('keydown', function (e) {
+  if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+    e.preventDefault();
+    beginReading();
+  }
+});
+
+</script>
+</body>
+</html>

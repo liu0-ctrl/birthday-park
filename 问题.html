@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<meta name="theme-color" content="#ffeef2" />
+<title>新一岁，今天的你快乐吗？</title>
+<style>
+  /* ================= 基础 ================= */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: calc(env(safe-area-inset-top) + 20px) 22px calc(env(safe-area-inset-bottom) + 24px);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    color: #8d5b69;
+    overflow: hidden;
+    text-align: center;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    /* 浅粉底 */
+    background:
+      radial-gradient(90% 62% at 50% 6%, #fffdfb 0%, #fff5f4 34%, #ffe9ef 68%, #fbdde6 100%);
+  }
+
+  /* 背景两团柔光 */
+  body::before,
+  body::after {
+    content: "";
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(58px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::before { width: 58vw; height: 58vw; left: -18vw; top: -12vw; background: rgba(255, 210, 226, .82); }
+  body::after  { width: 52vw; height: 52vw; right: -18vw; bottom: -14vw; background: rgba(255, 231, 208, .78); }
+
+  /* ================= 漂浮的淡色方块 ================= */
+  .shards { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .shard {
+    position: absolute;
+    border-radius: 4px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, .95), rgba(255, 214, 228, .85));
+    box-shadow: 0 6px 14px -8px rgba(200, 130, 155, .5);
+    animation: drift ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    0%   { transform: translate3d(0, 0, 0) rotate(var(--rot)); }
+    100% { transform: translate3d(var(--dx), var(--dy), 0) rotate(calc(var(--rot) + 40deg)); }
+  }
+
+  /* ================= 主体内容 ================= */
+  .wrap {
+    position: relative;
+    z-index: 1;
+    width: min(88vw, 380px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* 上方简约小蛋糕 */
+  .cake-svg {
+    width: clamp(96px, 30vw, 128px);
+    height: auto;
+    filter: drop-shadow(0 12px 18px rgba(205, 130, 155, .28));
+  }
+  .cake-svg .flame {
+    transform-origin: 60px 24px;
+    animation: flame 1.6s ease-in-out infinite;
+  }
+  @keyframes flame {
+    0%, 100% { transform: scale(1) rotate(-2deg); opacity: 1; }
+    50%      { transform: scale(1.12) rotate(2deg); opacity: .9; }
+  }
+
+  /* 问句 */
+  .q {
+    margin-top: 26px;
+    font-size: clamp(17px, 4.9vw, 21px);
+    letter-spacing: .06em;
+    color: #a2556e;
+    font-weight: 500;
+  }
+
+  /* 花体 Happy Birthday */
+  .script {
+    margin-top: 10px;
+    font-family: "Snell Roundhand", "Brush Script MT", "Segoe Script", "Apple Chancery", cursive;
+    font-size: clamp(38px, 12vw, 58px);
+    line-height: 1.25;
+    letter-spacing: .01em;
+    background: linear-gradient(120deg, #f58aa8 0%, #e4638c 45%, #f6a86f 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 6px 14px rgba(238, 130, 165, .32));
+    padding: 0 6px;
+  }
+
+  /* 两个选择按钮 */
+  .btns {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    margin-top: 34px;
+  }
+  .opt {
+    flex: 1;
+    height: 52px;
+    border: none;
+    border-radius: 26px;
+    font-family: inherit;
+    font-size: 14.5px;
+    letter-spacing: .12em;
+    text-indent: .12em;
+    cursor: pointer;
+    /* 按下时轻微回弹的缩放反馈 */
+    transition: transform .16s cubic-bezier(.3, 1.4, .5, 1), box-shadow .2s ease, background .2s ease;
+  }
+  .opt:active { transform: scale(.94); }
+  .opt.happy {
+    color: #ffffff;
+    background: linear-gradient(135deg, #ffa8c0 0%, #f4789a 60%, #ea6389 100%);
+    box-shadow: 0 16px 28px -16px rgba(226, 100, 137, .95), inset 0 1px 0 rgba(255, 255, 255, .5);
+  }
+  .opt.meh {
+    color: #c4577a;
+    background: rgba(255, 255, 255, .85);
+    box-shadow: 0 12px 26px -16px rgba(190, 104, 130, .9), inset 0 0 0 1px rgba(255, 255, 255, .95);
+  }
+
+  .tip {
+    margin-top: 18px;
+    font-size: 11.5px;
+    letter-spacing: .18em;
+    color: #d3a8b6;
+  }
+
+  /* ================= 弹窗 ================= */
+  .modal {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(120, 80, 95, .18);
+    -webkit-backdrop-filter: blur(7px);
+    backdrop-filter: blur(7px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .35s ease;
+  }
+  .modal.open { opacity: 1; pointer-events: auto; }
+
+  .modal-card {
+    width: min(88vw, 340px);
+    padding: 30px 24px 22px;
+    border-radius: 28px;
+    background: linear-gradient(170deg, #ffffff 0%, #fff6f8 100%);
+    box-shadow:
+      0 30px 60px -26px rgba(150, 80, 105, .55),
+      inset 0 0 0 1px rgba(255, 255, 255, .95);
+    /* 中心淡入 + 轻微上浮 */
+    opacity: 0;
+    transform: translateY(18px) scale(.96);
+    transition: opacity .38s ease, transform .46s cubic-bezier(.16, 1, .3, 1);
+  }
+  .modal.open .modal-card { opacity: 1; transform: translateY(0) scale(1); }
+
+  .modal-icon {
+    width: 54px;
+    height: 54px;
+    margin: 0 auto 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    font-size: 26px;
+    background: radial-gradient(circle at 35% 30%, #ffffff, #ffe7ef);
+    box-shadow: 0 10px 20px -12px rgba(220, 120, 155, .8), inset 0 0 0 1px rgba(255, 255, 255, .9);
+  }
+
+  .modal-card h2 {
+    font-family: "Songti SC", "Noto Serif SC", "STSong", serif;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    color: #a2556e;
+  }
+
+  .modal-card .msg {
+    margin-top: 14px;
+    font-size: 13.5px;
+    line-height: 1.95;
+    letter-spacing: .03em;
+    color: #99687a;
+    white-space: pre-line;   /* 让文字里的换行生效 */
+  }
+
+  /* ================= 弹窗底部按钮区 ================= */
+  .modal-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 22px;
+    min-height: 50px;      /* 按钮忽大忽小时，弹窗高度不跳动 */
+  }
+
+  /* 两个按钮共用的基础样式 + 尺寸过渡动画 */
+  .act {
+    border: none;
+    padding: 0 18px;
+    font-family: inherit;
+    letter-spacing: .1em;
+    text-indent: .1em;
+    cursor: pointer;
+    overflow: hidden;
+    white-space: nowrap;
+    transition:
+      flex-grow .34s cubic-bezier(.22, 1, .36, 1),
+      flex-basis .34s cubic-bezier(.22, 1, .36, 1),
+      height .34s cubic-bezier(.22, 1, .36, 1),
+      font-size .30s ease,
+      padding .34s ease,
+      border-radius .34s ease,
+      background .26s ease,
+      color .26s ease,
+      opacity .30s ease,
+      box-shadow .26s ease,
+      transform .16s ease;
+  }
+
+  /* 主按钮：正常放大、粉色底、白色字、可点击 */
+  .act.primary {
+    flex: 1 1 150px;
+    height: 50px;
+    border-radius: 25px;
+    font-size: 14.5px;
+    color: #ffffff;
+    opacity: 1;
+    background: linear-gradient(135deg, #ffa8c0 0%, #f4789a 60%, #ea6389 100%);
+    box-shadow: 0 16px 28px -16px rgba(226, 100, 137, .95), inset 0 1px 0 rgba(255, 255, 255, .5);
+  }
+  .act.primary:active { transform: scale(.96); }
+
+  /* 次按钮：尺寸配色保持原样（偏小的浅灰块，不是主按钮那么抢眼） */
+  .act.secondary {
+    flex: 1 1 120px;
+    height: 40px;
+    border-radius: 20px;
+    font-size: 12.5px;
+    color: #a9a9b1;
+    opacity: 1;
+    background: #f5f5f7;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .035);
+  }
+  .act.secondary:active { transform: scale(.95); }
+
+  /* 不可点击时：只做半透明，不改变尺寸和配色，且不出现手型 */
+  .act[disabled] {
+    opacity: .45;
+    cursor: default;
+    pointer-events: none;
+  }
+  .act[disabled]:active { transform: none; }
+
+  /* ================= 音乐按钮 ================= */
+  .music-btn {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + 16px);
+    right: 16px;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    z-index: 30;
+    color: #d2648a;
+    background: rgba(255, 255, 255, .74);
+    box-shadow: 0 8px 20px -12px rgba(196, 104, 133, .85), inset 0 0 0 1px rgba(255, 255, 255, .92);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  .music-btn svg { width: 20px; height: 20px; }
+  .music-btn .ico-off { display: none; }
+  .music-btn:not(.playing) .ico-on { display: none; }
+  .music-btn:not(.playing) .ico-off { display: block; }
+</style>
+<link rel="stylesheet" href="assets/css/party.css">
+<link rel="stylesheet" href="assets/css/park-shell.css">
+</head>
+<body>
+  <!-- ===== 公共外壳：本流程只正向推进，不提供返回 ===== -->
+  <!-- 漂浮的淡色方块（由 JS 生成） -->
+  <div class="shards" id="shards"></div>
+
+  <main class="wrap">
+    <!-- 简约小蛋糕 -->
+    <svg class="cake-svg" viewBox="0 0 120 108" aria-hidden="true">
+      <ellipse cx="60" cy="101" rx="43" ry="5.5" fill="#edcbd6" opacity=".7"/>
+      <rect x="24" y="64" width="72" height="34" rx="11" fill="#f7aec3"/>
+      <rect x="24" y="64" width="72" height="11" rx="5.5" fill="#fff2f6"/>
+      <rect x="37" y="40" width="46" height="28" rx="10" fill="#ffd2e0"/>
+      <rect x="37" y="40" width="46" height="9" rx="4.5" fill="#fffafb"/>
+      <rect x="57" y="22" width="6" height="20" rx="3" fill="#ffffff" stroke="#f2c6d3" stroke-width="1"/>
+      <path class="flame" d="M60 8c4.4 5.4 5.6 8.6 5.6 11.4a5.6 5.6 0 0 1-11.2 0C54.4 16.6 55.6 13.4 60 8z" fill="#ffc46b"/>
+      <path class="flame" d="M60 13.5c2 2.4 2.6 4 2.6 5.4a2.6 2.6 0 0 1-5.2 0c0-1.4.6-3 2.6-5.4z" fill="#fff3c4"/>
+      <circle cx="37" cy="76" r="2.6" fill="#ffffff" opacity=".85"/>
+      <circle cx="52" cy="84" r="2.2" fill="#ffffff" opacity=".7"/>
+      <circle cx="70" cy="78" r="2.6" fill="#ffffff" opacity=".85"/>
+      <circle cx="83" cy="86" r="2" fill="#ffffff" opacity=".6"/>
+    </svg>
+
+    <p class="q">新一岁，今天的你快乐吗？</p>
+    <p class="script">Happy Birthday</p>
+
+    <div class="btns">
+      <button class="opt happy" data-mood="happy">非常快乐</button>
+      <button class="opt meh" data-mood="meh">不太开心</button>
+    </div>
+
+    <p class="tip">选一个，再解锁最后的小惊喜</p>
+  </main>
+
+  <!-- 弹窗 -->
+  <div class="modal" id="modal">
+    <div class="modal-card">
+      <div class="modal-icon" id="modalIcon">✦</div>
+      <h2 id="modalTitle">标题</h2>
+      <p class="msg" id="modalMsg">内容</p>
+      <div class="modal-actions">
+        <!-- 默认：解锁惊喜是浅灰次按钮，置灰不可点；再想想是粉色主按钮 -->
+        <button class="act secondary" id="goBtn" disabled>解锁惊喜</button>
+        <button class="act primary" id="closeBtn">再想想</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 音乐按钮 -->
+  <button class="music-btn" id="musicBtn" aria-label="背景音乐开关" aria-pressed="false">
+    <svg class="ico-on" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M9.5 17.4V6.5l8.6-1.7v10.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="7" cy="17.6" r="2.5" fill="currentColor"/>
+      <circle cx="15.6" cy="15.4" r="2.5" fill="currentColor"/>
+    </svg>
+    <svg class="ico-off" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M9.5 17.4V6.5l8.6-1.7v10.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>
+      <circle cx="7" cy="17.6" r="2.5" fill="currentColor" opacity=".55"/>
+      <circle cx="15.6" cy="15.4" r="2.5" fill="currentColor" opacity=".55"/>
+      <path d="M4 3.5l16 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+  </button>
+
+  <!-- 背景音乐：5 个页面共用同一首，跳页后接着往下放 -->
+  <audio id="bgm" src="assets/audio/record.mp3" loop preload="auto"></audio>
+  <script src="assets/js/bgm.js"></script>
+
+<script>
+/* =========================================================
+   1. 漂浮方块：随机位置、大小、速度，慢慢上下浮动
+   ========================================================= */
+(function makeShards() {
+  const box = document.getElementById('shards');
+  const n = window.innerWidth < 480 ? 12 : 18;
+
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('div');
+    s.className = 'shard';
+    const size = 9 + Math.random() * 20;
+    s.style.width = size + 'px';
+    s.style.height = size + 'px';
+    s.style.left = (Math.random() * 96) + 'vw';
+    s.style.top = (Math.random() * 94) + 'vh';
+    s.style.opacity = (0.22 + Math.random() * 0.35).toFixed(2);
+    s.style.setProperty('--rot', (Math.random() * 60 - 30) + 'deg');
+    s.style.setProperty('--dx', (Math.random() * 30 - 15) + 'px');
+    s.style.setProperty('--dy', (-20 - Math.random() * 26) + 'px');
+    s.style.animationDuration = (9 + Math.random() * 10) + 's';
+    s.style.animationDelay = (-Math.random() * 10) + 's';
+    box.appendChild(s);
+  }
+})();
+
+/* =========================================================
+   2. 两个选项的文案 —— 想改祝福语就改这里
+   ========================================================= */
+const replies = {
+  happy: {
+    icon: '✦',
+    title: '太好了，替你开心',
+    msg: '愿你这一岁的每一天，都像今天这样亮晶晶。\n把这份好心情存起来，遇到阴天的时候，慢慢拿出来用。\n\n生日这天，允许自己只顾开心。'
+  },
+  meh: {
+    icon: '☁',
+    title: '没关系呀',
+    msg: '不开心也是被允许的，今天不用勉强自己很坚强。\n如果累了就先歇一歇，想说什么就说，我一直在这儿听着。\n\n先把这一天过完，剩下的我们慢慢来。'
+  }
+};
+
+/* =========================================================
+   3. 弹窗交互
+   ---------------------------------------------------------
+   规则：
+   · 两个选项初始都「未看过」
+   · 每次打开弹窗，先判断「打开之前」是不是两个都看过了，
+     没看全 → 解锁惊喜是小号置灰的次按钮；
+     看全了 → 解锁惊喜变成粉色主按钮，可以进 makecake.html
+   · 【再想想】：关闭弹窗，回到选择页
+   ========================================================= */
+const modal = document.getElementById('modal');
+const modalIcon = document.getElementById('modalIcon');
+const modalTitle = document.getElementById('modalTitle');
+const modalMsg = document.getElementById('modalMsg');
+const goBtn = document.getElementById('goBtn');
+const closeBtn = document.getElementById('closeBtn');
+
+/* 记录用户看过哪些选项（初始都为 false） */
+const seen = { happy: false, meh: false };
+const allSeen = () => seen.happy && seen.meh;
+
+/* 根据状态切换两个按钮的主次形态（只改外观和能否点击，尺寸不变）
+   unlocked = true  → 解锁惊喜 = 粉色主按钮，可点击进 makecake.html；再想想 = 浅灰次按钮，仍可点击
+   unlocked = false → 再想想 = 粉色主按钮，可点击关闭；解锁惊喜 = 浅灰次按钮，置灰不可点 */
+function applyButtonState(unlocked) {
+  if (unlocked) {
+    goBtn.disabled = false;
+    goBtn.classList.add('primary');
+    goBtn.classList.remove('secondary');
+
+    closeBtn.disabled = false;
+    closeBtn.classList.add('secondary');
+    closeBtn.classList.remove('primary');
+  } else {
+    goBtn.disabled = true;
+    goBtn.classList.add('secondary');
+    goBtn.classList.remove('primary');
+
+    closeBtn.disabled = false;
+    closeBtn.classList.add('primary');
+    closeBtn.classList.remove('secondary');
+  }
+}
+
+function openModal(mood) {
+  const r = replies[mood] || replies.happy;
+
+  /* 关键：先按「这次打开之前」的状态决定按钮形态 */
+  const unlocked = allSeen();
+
+  modalIcon.textContent = r.icon;
+  modalTitle.textContent = r.title;
+  modalMsg.textContent = r.msg;
+
+  applyButtonState(unlocked);
+
+  /* 再记录本选项已被看过 */
+  seen[mood] = true;
+
+  modal.classList.add('open');
+}
+
+function closeModal() {
+  modal.classList.remove('open');
+}
+
+/* 选择按钮：按压缩放反馈在 CSS 的 .opt:active 里 */
+document.querySelectorAll('[data-mood]').forEach(btn => {
+  btn.addEventListener('click', () => openModal(btn.dataset.mood));
+});
+
+/* 解锁按钮：只有变成主按钮（可用）时才能点，点击进「拼蛋糕」页 */
+goBtn.addEventListener('click', () => {
+  if (goBtn.disabled) return;
+  location.href = '制作蛋糕.html';
+});
+
+/* 再想想：关闭弹窗回到选择页 */
+closeBtn.addEventListener('click', closeModal);
+
+/* 小按钮缩到几乎看不见时，点遮罩空白处或按 Esc 也能关掉弹窗 */
+modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+/* =========================================================
+   4. 音乐
+   ========================================================= */
+/* 背景音乐：跨页续播逻辑统一在 assets/js/bgm.js */
+</script>
+</body>
+</html>
